@@ -1,0 +1,1170 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* WebView/Android: sin anillo de foco punteado ni flash gris al tocar.
+     El foco por teclado (accesibilidad) se mantiene vía :focus-visible real. */
+  button, [role="button"], a, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 199 89% 48%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 215 20% 65%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 214 32% 88%;
+    --input: 214 32% 88%;
+    --ring: 221 83% 53%;
+    --radius: 1.25rem;
+  }
+
+  /* ================= TEMAS VISUALES =================
+     Los colores candy-* de Tailwind leen estas variables
+     (tailwind.config.js: rgb(var(--candy-*) / <alpha-value>)).
+     :root = tema "cielo" (default). Los demás temas solo
+     redefinen las variables + unos pocos overrides de fondo. */
+  :root, html[data-theme="cielo"] {
+    /* Cielo Sabio 2.0 (AC-05): mismo sistema de tokens que los temas de pago.
+       Primario #3D7BFA · Secundario #F15BB5 · texto navy AA sobre crema. */
+    --candy-pink: 61 123 250;      /* #3D7BFA azul primario */
+    --candy-pinkdark: 37 99 235;   /* #2563EB */
+    --candy-orange: 127 184 245;   /* #7FB8F5 cielo (degradados) */
+    --candy-gold: 224 181 74;      /* #E0B54A dorado suave */
+    --candy-mint: 241 91 181;      /* #F15BB5 rosa secundario */
+    --candy-mintdark: 198 47 138;  /* #C62F8A */
+    --candy-blueberry: 61 123 250; /* #3D7BFA */
+    --candy-grape: 44 53 90;       /* #2C355A navy lavanda */
+    --candy-cream: 255 248 233;    /* #FFF8E9 crema */
+    --candy-choco: 30 41 74;       /* #1E294A navy texto (AAA sobre crema) */
+    --theme-card: 255 248 233;     /* tarjetas "bg-white" temables: crema */
+    --theme-card-text: 30 41 74;
+    --theme-surface: 255 243 222;  /* crema claro */
+    --theme-onbg: 30 41 74;        /* navy: AA sobre el degradado del cielo */
+  }
+
+  /* ---- Tema: Biblioteca Antigua (pergamino, oro, noche) ---- */
+  html[data-theme="biblioteca"] {
+    --candy-pink: 201 162 39;      /* dorado principal */
+    --candy-pinkdark: 146 113 20;
+    --candy-orange: 212 175 55;    /* oro brillante */
+    --candy-gold: 201 162 39;
+    --candy-mint: 160 118 44;      /* bronce */
+    --candy-mintdark: 92 68 9;
+    --candy-blueberry: 176 141 61;
+    --candy-grape: 42 31 20;       /* marrón muy oscuro */
+    --candy-cream: 239 227 196;    /* pergamino claro */
+    --candy-choco: 59 44 23;       /* tinta marrón */
+    --theme-card: 243 229 192;     /* pergamino */
+    --theme-card-text: 59 44 23;
+    --theme-surface: 232 214 172;
+    --theme-onbg: 243 229 192;     /* pergamino claro sobre fondo noche */
+  }
+
+  /* ---- Tema: Neón Cyber (oscuro, cian/magenta) ---- */
+  html[data-theme="neon"] {
+    --candy-pink: 34 211 238;      /* cian neón */
+    --candy-pinkdark: 8 145 178;
+    --candy-orange: 14 165 233;
+    --candy-gold: 240 171 252;     /* magenta suave */
+    --candy-mint: 34 211 238;
+    --candy-mintdark: 14 116 144;
+    --candy-blueberry: 129 140 248;/* índigo neón */
+    --candy-grape: 11 21 48;       /* panel profundo */
+    --candy-cream: 15 27 51;       /* superficie oscura */
+    --candy-choco: 230 246 255;    /* texto cian claro */
+    --theme-card: 10 18 38;        /* panel holográfico */
+    --theme-card-text: 230 246 255;
+    --theme-surface: 13 24 48;
+    --theme-onbg: 230 246 255;     /* cian claro sobre fondo oscuro */
+  }
+
+  /* ---- Tema: Jardín Sakura (rosa amanecer, bermellón, dorado) ---- */
+  html[data-theme="sakura"] {
+    --candy-pink: 214 69 80;       /* bermellón torii */
+    --candy-pinkdark: 168 44 54;
+    --candy-orange: 255 183 197;   /* rosa amanecer */
+    --candy-gold: 212 175 55;      /* dorado japonés */
+    --candy-mint: 134 168 120;     /* matcha suave */
+    --candy-mintdark: 90 128 88;
+    --candy-blueberry: 178 122 190;/* lavanda */
+    --candy-grape: 43 35 32;       /* tinta sumi */
+    --candy-cream: 255 246 232;    /* papel washi */
+    --candy-choco: 43 35 32;
+    --theme-card: 255 246 232;
+    --theme-card-text: 43 35 32;
+    --theme-surface: 250 236 222;
+    --theme-onbg: 43 35 32;
+  }
+
+  /* ---- Tema: Playa Tropical (turquesa, coral, arena) ---- */
+  html[data-theme="playa"] {
+    --candy-pink: 249 113 63;      /* coral */
+    --candy-pinkdark: 208 74 38;
+    --candy-orange: 255 210 63;    /* amarillo sol */
+    --candy-gold: 255 183 77;
+    --candy-mint: 46 196 182;      /* turquesa */
+    --candy-mintdark: 18 148 136;
+    --candy-blueberry: 11 79 108;  /* azul mar profundo */
+    --candy-grape: 11 79 108;
+    --candy-cream: 255 243 218;    /* arena clara */
+    --candy-choco: 11 79 108;
+    --theme-card: 255 243 218;
+    --theme-card-text: 11 79 108;
+    --theme-surface: 252 234 198;
+    --theme-onbg: 11 79 108;
+  }
+
+  /* ---- Tema: Dolce Vita (terracota, oliva, crema) ---- */
+  html[data-theme="dolce"] {
+    --candy-pink: 107 142 35;      /* verde oliva */
+    --candy-pinkdark: 82 110 24;
+    --candy-orange: 201 111 74;    /* terracota */
+    --candy-gold: 192 57 43;       /* rojo tomate */
+    --candy-mint: 139 160 90;      /* salvia */
+    --candy-mintdark: 100 120 60;
+    --candy-blueberry: 158 98 62;  /* terracota pardo */
+    --candy-grape: 62 44 35;       /* espresso */
+    --candy-cream: 251 243 228;    /* mármol crema */
+    --candy-choco: 62 44 35;
+    --theme-card: 251 243 228;
+    --theme-card-text: 62 44 35;
+    --theme-surface: 244 231 208;
+    --theme-onbg: 62 44 35;
+  }
+
+  /* ---- Tema: Reino Caramelo (rosa chicle, glossy, limón) ---- */
+  html[data-theme="caramelo"] {
+    --candy-pink: 255 79 163;      /* rosa golosina */
+    --candy-pinkdark: 220 50 130;
+    --candy-orange: 255 217 61;    /* amarillo limón */
+    --candy-gold: 255 183 213;
+    --candy-mint: 181 123 255;     /* violeta dulce */
+    --candy-mintdark: 140 80 220;
+    --candy-blueberry: 200 120 220;
+    --candy-grape: 91 58 41;       /* marrón chocolate */
+    --candy-cream: 255 240 246;    /* glaseado blanco */
+    --candy-choco: 91 58 41;
+    --theme-card: 255 240 246;
+    --theme-card-text: 91 58 41;
+    --theme-surface: 252 226 238;
+    --theme-onbg: 91 58 41;
+  }
+
+  /* ---- Tema: Siete Mares (oscuro: marino, dorado tesoro, pergamino) ---- */
+  html[data-theme="mares"] {
+    --candy-pink: 232 185 62;      /* dorado tesoro */
+    --candy-pinkdark: 180 138 35;
+    --candy-orange: 62 193 200;    /* turquesa agua */
+    --candy-gold: 232 185 62;
+    --candy-mint: 62 193 200;
+    --candy-mintdark: 30 140 148;
+    --candy-blueberry: 90 160 200;
+    --candy-grape: 10 37 64;       /* azul marino */
+    --candy-cream: 21 94 117;      /* cian oscuro */
+    --candy-choco: 241 227 195;    /* pergamino */
+    --theme-card: 74 50 42;        /* madera oscura */
+    --theme-card-text: 241 227 195;
+    --theme-surface: 16 50 70;
+    --theme-onbg: 241 227 195;
+  }
+
+  /* Fondo de página por tema (bg-candy-sky se redefine) */
+  html[data-theme="biblioteca"] .bg-candy-sky {
+    background:
+      radial-gradient(1000px 480px at 85% -8%, rgba(201, 162, 39, 0.14), transparent 60%),
+      radial-gradient(800px 400px at 8% 0%, rgba(120, 80, 20, 0.18), transparent 55%),
+      linear-gradient(180deg, #171228 0%, #1b1630 55%, #141020 100%);
+  }
+  html[data-theme="neon"] .bg-candy-sky {
+    background:
+      radial-gradient(1000px 480px at 85% -8%, rgba(34, 211, 238, 0.13), transparent 60%),
+      radial-gradient(800px 400px at 8% 0%, rgba(217, 70, 239, 0.10), transparent 55%),
+      linear-gradient(180deg, #05070f 0%, #070b1a 55%, #04060d 100%);
+  }
+
+  /* Tarjetas blancas → superficie del tema (pergamino / panel oscuro) */
+  html[data-theme="biblioteca"] .bg-white,
+  html[data-theme="biblioteca"] .card-float {
+    background-color: rgb(243 229 192 / 0.97);
+  }
+  html[data-theme="neon"] .bg-white,
+  html[data-theme="neon"] .card-float {
+    background-color: rgb(10 18 38 / 0.92);
+    border: 1px solid rgb(34 211 238 / 0.28);
+    box-shadow: 0 0 18px rgb(34 211 238 / 0.12), 0 8px 24px rgb(0 0 0 / 0.45);
+  }
+
+  /* Superficies secundarias (slate-50/100, sky-50, blue-50) → superficie del tema */
+  html[data-theme="biblioteca"] .bg-slate-50,
+  html[data-theme="biblioteca"] .bg-slate-100,
+  html[data-theme="biblioteca"] .bg-sky-50,
+  html[data-theme="biblioteca"] .bg-blue-50 {
+    background-color: rgb(232 214 172 / 0.9);
+  }
+  html[data-theme="neon"] .bg-slate-50,
+  html[data-theme="neon"] .bg-slate-100,
+  html[data-theme="neon"] .bg-sky-50,
+  html[data-theme="neon"] .bg-blue-50 {
+    background-color: rgb(13 24 48 / 0.9);
+  }
+
+  /* BottomNav inactivo sobre tarjeta oscura (Neón): slate-900/45 se pierde */
+  html[data-theme="neon"] .text-slate-900\/45 {
+    color: rgb(147 197 253 / 0.6);
+  }
+
+  /* Chips claros con opacidad y paneles "éxito" (emerald-50) → panel oscuro
+     en Neón. Estas clases llevan sufijo /xx, distinto selector que .bg-white. */
+  html[data-theme="neon"] .bg-emerald-50,
+  html[data-theme="neon"] .bg-sky-50\/60,
+  html[data-theme="neon"] .bg-sky-50\/50,
+  html[data-theme="neon"] .bg-sky-50\/40,
+  html[data-theme="neon"] .bg-white\/95,
+  html[data-theme="neon"] .bg-white\/90,
+  html[data-theme="neon"] .bg-white\/85,
+  html[data-theme="neon"] .bg-white\/80,
+  html[data-theme="neon"] .bg-white\/70,
+  html[data-theme="neon"] .bg-white\/50 {
+    background-color: rgb(13 24 48 / 0.9);
+  }
+  /* Verde "éxito" legible sobre panel oscuro */
+  html[data-theme="neon"] .text-emerald-600 {
+    color: rgb(52 211 153);
+  }
+
+  /* Fichas de SIGNIFICADO de los tableros (bug v22 Neón: texto invisible).
+     MatchGame usa `from-sky-100 to-blue-100` (NATIVE_TILE) y DuelGame /
+     GhostDuel / OnlineDuel `from-sky-50 to-blue-100`; esas clases SOLO se usan
+     en fichas de significado. Un degradado Tailwind exige redefinir las TRES
+     propiedades --tw-gradient-from/to/stops (ver from-candy-blueberry abajo). */
+  html[data-theme="biblioteca"] .from-sky-100,
+  html[data-theme="biblioteca"] .from-sky-50 {
+    --tw-gradient-from: #f0e2bd var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(240 226 189 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(146 113 20 / 0.45);
+  }
+  html[data-theme="biblioteca"] .to-blue-100 {
+    --tw-gradient-to: #e0cd9d var(--tw-gradient-to-position);
+  }
+  html[data-theme="neon"] .from-sky-100,
+  html[data-theme="neon"] .from-sky-50 {
+    --tw-gradient-from: #1a2650 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(26 38 80 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(129 140 248 / 0.38);
+    box-shadow: 0 0 14px rgb(34 211 238 / 0.10), 0 6px 16px rgb(0 0 0 / 0.40);
+  }
+  html[data-theme="neon"] .to-blue-100 {
+    --tw-gradient-to: #0b142e var(--tw-gradient-to-position);
+  }
+
+  /* ================= SKINS COMPLETAS =================
+     Formas, tipografía y texturas por tema (no solo paleta). */
+
+  /* ---- Biblioteca Antigua: pergamino, marcos dorados dobles, serif ---- */
+  html[data-theme="biblioteca"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(10 8 18 / 0.55), rgb(10 8 18 / 0.38)),
+      url('/images/themes/bg-biblioteca.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #171228 0%, #141020 100%);
+  }
+  html[data-theme="biblioteca"] .font-display {
+    font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    letter-spacing: 0.02em;
+  }
+  html[data-theme="biblioteca"] .card-float {
+    border-radius: 14px;
+    border: 2px solid rgb(146 113 20 / 0.85);
+    background-image: url('/images/themes/texture-parchment.jpg');
+    background-size: 512px;
+    background-blend-mode: multiply;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 248 220 / 0.7),
+      inset 0 0 0 4px rgb(201 162 39 / 0.35),
+      0 10px 28px rgb(0 0 0 / 0.55);
+  }
+  html[data-theme="biblioteca"] .btn-candy {
+    border-radius: 10px;
+    border: 1px solid rgb(59 44 23 / 0.55);
+    letter-spacing: 0.05em;
+    box-shadow: 0 4px 0 rgb(59 44 23 / 0.55), 0 10px 22px rgb(0 0 0 / 0.45);
+  }
+  html[data-theme="biblioteca"] .btn-candy:active {
+    box-shadow: 0 1px 0 rgb(59 44 23 / 0.6);
+  }
+  html[data-theme="biblioteca"] .map-path {
+    stroke: #d9b96a;
+  }
+  /* Chips claros con opacidad y paneles "éxito" → pergamino en Biblioteca */
+  html[data-theme="biblioteca"] .bg-emerald-50,
+  html[data-theme="biblioteca"] .bg-sky-50\/60,
+  html[data-theme="biblioteca"] .bg-sky-50\/50,
+  html[data-theme="biblioteca"] .bg-sky-50\/40,
+  html[data-theme="biblioteca"] .bg-white\/95,
+  html[data-theme="biblioteca"] .bg-white\/90,
+  html[data-theme="biblioteca"] .bg-white\/85,
+  html[data-theme="biblioteca"] .bg-white\/80,
+  html[data-theme="biblioteca"] .bg-white\/70,
+  html[data-theme="biblioteca"] .bg-white\/50 {
+    background-color: rgb(239 227 196 / 0.92);
+  }
+  /* Acentos: sin azul en Biblioteca — degradados blueberry→dorado, texto sepia oscuro */
+  html[data-theme="biblioteca"] .from-candy-blueberry {
+    --tw-gradient-from: #a67c1a var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(166 124 26 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+  }
+  html[data-theme="biblioteca"] .to-blue-400,
+  html[data-theme="biblioteca"] .to-blue-500,
+  html[data-theme="biblioteca"] .to-blue-600 {
+    --tw-gradient-to: #7c5a10 var(--tw-gradient-to-position);
+  }
+  html[data-theme="biblioteca"] .text-candy-blueberry {
+    color: rgb(122 90 30);
+  }
+
+  /* ---- Neón Cyber: circuitos, esquinas cortadas, glow, mono ---- */
+  html[data-theme="neon"] .bg-candy-sky {
+    background:
+      repeating-linear-gradient(0deg, rgb(34 211 238 / 0.028) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, rgb(3 5 12 / 0.42), rgb(3 5 12 / 0.22)),
+      url('/images/themes/bg-neon.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #05070f 0%, #04060d 100%);
+  }
+  html[data-theme="neon"] .font-display {
+    font-family: ui-monospace, 'Cascadia Code', 'Roboto Mono', Menlo, Consolas, monospace;
+    letter-spacing: 0.05em;
+  }
+  html[data-theme="neon"] .card-float {
+    border-radius: 8px;
+    background-image: url('/images/themes/texture-cyber.jpg');
+    background-size: cover;
+    background-blend-mode: soft-light;
+    box-shadow:
+      0 0 0 1px rgb(34 211 238 / 0.35),
+      0 0 22px rgb(34 211 238 / 0.14),
+      0 10px 26px rgb(0 0 0 / 0.5);
+  }
+  html[data-theme="neon"] .btn-candy {
+    border-radius: 4px;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+    box-shadow: none;
+    filter: drop-shadow(0 0 10px rgb(34 211 238 / 0.35));
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  html[data-theme="neon"] .btn-candy:active {
+    box-shadow: none;
+  }
+  /* Superficies "choco invertidas": en Neón choco es CLARO (texto), así que
+     los fondos que lo usan como color oscuro se vuelven panel profundo. */
+  html[data-theme="neon"] .bg-candy-choco,
+  html[data-theme="neon"] .bg-candy-choco\/95 {
+    background-color: rgb(8 15 32 / 0.95);
+  }
+  html[data-theme="neon"] .map-path {
+    stroke: #22d3ee;
+    opacity: 0.65;
+  }
+
+  /* ================= ICONOS TEMÁTICOS (v24) =================
+     La BottomNav y los chips de boosters llevan imágenes ilustradas por tema;
+     aquí se estilizan sus CONTENEDORES (la pestaña activa deja de ser una
+     pastilla genérica: marco dorado en Biblioteca, chip holográfico en Neón). */
+
+  /* Biblioteca: pestaña activa = medallón de oro enmarcado */
+  html[data-theme="biblioteca"] .nav-tab-active {
+    border: 2px solid rgb(122 90 30 / 0.9);
+    border-radius: 10px;
+    box-shadow:
+      inset 0 0 0 2px rgb(255 248 220 / 0.55),
+      0 5px 14px rgb(0 0 0 / 0.45);
+  }
+  html[data-theme="biblioteca"] .booster-chip {
+    border: 1px solid rgb(146 113 20 / 0.5);
+    border-radius: 10px;
+  }
+
+  /* Neón: pestaña activa = chip oscuro holográfico (el degradado cian apagaría
+     los iconos wireframe); esquinas rectas con glow */
+  html[data-theme="neon"] .nav-tab-active {
+    background: rgb(8 15 32 / 0.96);
+    border: 1px solid rgb(34 211 238 / 0.65);
+    border-radius: 8px;
+    box-shadow:
+      0 0 16px rgb(34 211 238 / 0.35),
+      inset 0 0 12px rgb(34 211 238 / 0.12);
+  }
+  html[data-theme="neon"] .nav-tab-active span {
+    color: rgb(165 243 252);
+    text-shadow: 0 0 8px rgb(34 211 238 / 0.6);
+  }
+  html[data-theme="neon"] .booster-chip {
+    border: 1px solid rgb(34 211 238 / 0.4);
+    border-radius: 8px;
+    box-shadow: 0 0 14px rgb(34 211 238 / 0.18), 0 6px 16px rgb(0 0 0 / 0.4);
+  }
+
+  /* Cielo: pestaña activa glossy (la pegatina brilla sobre la pastilla azul) */
+  html[data-theme="cielo"] .nav-tab-active {
+    box-shadow: 0 6px 16px rgb(37 99 235 / 0.35), inset 0 2px 0 rgb(255 255 255 / 0.35);
+  }
+
+  /* Nodos del mapa por tema: Neón = chips hexagonales holográficos (mockup);
+     los nodos bloqueados dejan de ser gris claro en temas oscuros */
+  html[data-theme="neon"] .map-node {
+    border-radius: 0;
+    clip-path: polygon(25% 2%, 75% 2%, 98% 50%, 75% 98%, 25% 98%, 2% 50%);
+  }
+  html[data-theme="neon"] .map-node.tile-3d {
+    box-shadow: none;
+    filter: drop-shadow(0 0 8px rgb(34 211 238 / 0.28));
+  }
+  html[data-theme="neon"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(13 24 48 / 0.9);
+    border-color: rgb(34 211 238 / 0.25);
+  }
+  html[data-theme="neon"] .map-node .text-slate-300 {
+    color: rgb(34 211 238 / 0.4);
+  }
+  html[data-theme="biblioteca"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(42 31 20 / 0.85);
+    border-color: rgb(146 113 20 / 0.45);
+  }
+  html[data-theme="biblioteca"] .map-node .text-slate-300 {
+    color: rgb(201 162 39 / 0.55);
+  }
+
+  /* ================= TEMAS v27 (doc Temas UI) ================= */
+
+  /* ---- Jardín Sakura: washi, marco lacado, serif pincel ---- */
+  html[data-theme="sakura"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(255 246 238 / 0.30), rgb(255 220 230 / 0.18)),
+      url('/images/themes/bg-sakura.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #ffb7c5 0%, #e3b8d8 55%, #c8a2d8 100%);
+  }
+  html[data-theme="sakura"] .font-display {
+    font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    letter-spacing: 0.02em;
+  }
+  html[data-theme="sakura"] .bg-white,
+  html[data-theme="sakura"] .card-float {
+    background-color: rgb(255 246 232 / 0.97);
+  }
+  html[data-theme="sakura"] .card-float {
+    border-radius: 16px;
+    border: 2px solid rgb(214 69 80 / 0.55);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.8),
+      inset 0 0 0 5px rgb(212 175 55 / 0.22),
+      0 10px 26px rgb(120 40 70 / 0.25);
+  }
+  html[data-theme="sakura"] .bg-slate-50,
+  html[data-theme="sakura"] .bg-slate-100,
+  html[data-theme="sakura"] .bg-sky-50,
+  html[data-theme="sakura"] .bg-blue-50 {
+    background-color: rgb(250 236 222 / 0.92);
+  }
+  html[data-theme="sakura"] .bg-emerald-50,
+  html[data-theme="sakura"] .bg-sky-50\/60,
+  html[data-theme="sakura"] .bg-sky-50\/50,
+  html[data-theme="sakura"] .bg-sky-50\/40,
+  html[data-theme="sakura"] .bg-white\/95,
+  html[data-theme="sakura"] .bg-white\/90,
+  html[data-theme="sakura"] .bg-white\/85,
+  html[data-theme="sakura"] .bg-white\/80,
+  html[data-theme="sakura"] .bg-white\/70,
+  html[data-theme="sakura"] .bg-white\/50 {
+    background-color: rgb(255 246 232 / 0.93);
+  }
+  html[data-theme="sakura"] .from-sky-100,
+  html[data-theme="sakura"] .from-sky-50 {
+    --tw-gradient-from: #fff3ea var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(255 243 234 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(214 69 80 / 0.40);
+  }
+  html[data-theme="sakura"] .to-blue-100 {
+    --tw-gradient-to: #ffe3ec var(--tw-gradient-to-position);
+  }
+  html[data-theme="sakura"] .btn-candy {
+    border-radius: 12px;
+    border: 1px solid rgb(120 30 40 / 0.35);
+    box-shadow: 0 4px 0 rgb(120 30 40 / 0.40), 0 10px 22px rgb(120 40 70 / 0.30);
+  }
+  html[data-theme="sakura"] .btn-candy:active {
+    box-shadow: 0 1px 0 rgb(120 30 40 / 0.45);
+  }
+  html[data-theme="sakura"] .map-path {
+    stroke: #d64550;
+    opacity: 0.8;
+  }
+  html[data-theme="sakura"] .nav-tab-active {
+    border: 2px solid rgb(214 69 80 / 0.65);
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 0 2px rgb(255 246 232 / 0.7),
+      0 5px 14px rgb(120 40 70 / 0.30);
+  }
+  html[data-theme="sakura"] .booster-chip {
+    border: 1px solid rgb(214 69 80 / 0.45);
+    border-radius: 12px;
+  }
+  html[data-theme="sakura"] .from-candy-blueberry {
+    --tw-gradient-from: #c05a8e var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(192 90 142 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+  }
+  html[data-theme="sakura"] .to-blue-400,
+  html[data-theme="sakura"] .to-blue-500,
+  html[data-theme="sakura"] .to-blue-600 {
+    --tw-gradient-to: #a83a68 var(--tw-gradient-to-position);
+  }
+  html[data-theme="sakura"] .text-candy-blueberry {
+    color: rgb(168 58 104);
+  }
+
+  /* ---- Playa Tropical: arena, madera clara, redondeado ---- */
+  html[data-theme="playa"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 227 179 / 0.22)),
+      url('/images/themes/bg-playa.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #2ec4b6 0%, #7fd8c8 45%, #ffe3b3 100%);
+  }
+  html[data-theme="playa"] .bg-white,
+  html[data-theme="playa"] .card-float {
+    background-color: rgb(255 243 218 / 0.97);
+  }
+  html[data-theme="playa"] .card-float {
+    border-radius: 22px;
+    border: 2px solid rgb(255 255 255 / 0.75);
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.9),
+      0 10px 26px rgb(11 79 108 / 0.22);
+  }
+  html[data-theme="playa"] .bg-slate-50,
+  html[data-theme="playa"] .bg-slate-100,
+  html[data-theme="playa"] .bg-sky-50,
+  html[data-theme="playa"] .bg-blue-50 {
+    background-color: rgb(252 234 198 / 0.92);
+  }
+  html[data-theme="playa"] .bg-emerald-50,
+  html[data-theme="playa"] .bg-sky-50\/60,
+  html[data-theme="playa"] .bg-sky-50\/50,
+  html[data-theme="playa"] .bg-sky-50\/40,
+  html[data-theme="playa"] .bg-white\/95,
+  html[data-theme="playa"] .bg-white\/90,
+  html[data-theme="playa"] .bg-white\/85,
+  html[data-theme="playa"] .bg-white\/80,
+  html[data-theme="playa"] .bg-white\/70,
+  html[data-theme="playa"] .bg-white\/50 {
+    background-color: rgb(255 243 218 / 0.93);
+  }
+  html[data-theme="playa"] .from-sky-100,
+  html[data-theme="playa"] .from-sky-50 {
+    --tw-gradient-from: #fff8e8 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(255 248 232 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(46 196 182 / 0.45);
+  }
+  html[data-theme="playa"] .to-blue-100 {
+    --tw-gradient-to: #d8f3ee var(--tw-gradient-to-position);
+  }
+  html[data-theme="playa"] .btn-candy {
+    border-radius: 18px;
+    box-shadow: 0 5px 0 rgb(11 79 108 / 0.30), 0 10px 22px rgb(11 79 108 / 0.22);
+  }
+  html[data-theme="playa"] .btn-candy:active {
+    box-shadow: 0 1px 0 rgb(11 79 108 / 0.35);
+  }
+  html[data-theme="playa"] .map-path {
+    stroke: #ffffff;
+    opacity: 0.9;
+  }
+  html[data-theme="playa"] .nav-tab-active {
+    border-radius: 14px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.6),
+      0 6px 16px rgb(11 79 108 / 0.30);
+  }
+  html[data-theme="playa"] .booster-chip {
+    border: 1px solid rgb(46 196 182 / 0.50);
+    border-radius: 14px;
+  }
+  html[data-theme="playa"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(255 243 218 / 0.85);
+    border-color: rgb(46 196 182 / 0.40);
+  }
+
+  /* ---- Dolce Vita: mármol, serif trattoria, bordes mosaico ---- */
+  html[data-theme="dolce"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(255 248 235 / 0.22), rgb(247 234 217 / 0.30)),
+      url('/images/themes/bg-dolce.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #c96f4a 0%, #e0a678 50%, #f7ead9 100%);
+  }
+  html[data-theme="dolce"] .font-display {
+    font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    letter-spacing: 0.015em;
+  }
+  html[data-theme="dolce"] .bg-white,
+  html[data-theme="dolce"] .card-float {
+    background-color: rgb(251 243 228 / 0.97);
+  }
+  html[data-theme="dolce"] .card-float {
+    border-radius: 14px;
+    border: 1px solid rgb(158 98 62 / 0.45);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.75),
+      inset 0 0 0 4px rgb(107 142 35 / 0.16),
+      0 10px 26px rgb(62 44 35 / 0.22);
+  }
+  html[data-theme="dolce"] .bg-slate-50,
+  html[data-theme="dolce"] .bg-slate-100,
+  html[data-theme="dolce"] .bg-sky-50,
+  html[data-theme="dolce"] .bg-blue-50 {
+    background-color: rgb(244 231 208 / 0.92);
+  }
+  html[data-theme="dolce"] .bg-emerald-50,
+  html[data-theme="dolce"] .bg-sky-50\/60,
+  html[data-theme="dolce"] .bg-sky-50\/50,
+  html[data-theme="dolce"] .bg-sky-50\/40,
+  html[data-theme="dolce"] .bg-white\/95,
+  html[data-theme="dolce"] .bg-white\/90,
+  html[data-theme="dolce"] .bg-white\/85,
+  html[data-theme="dolce"] .bg-white\/80,
+  html[data-theme="dolce"] .bg-white\/70,
+  html[data-theme="dolce"] .bg-white\/50 {
+    background-color: rgb(251 243 228 / 0.93);
+  }
+  html[data-theme="dolce"] .from-sky-100,
+  html[data-theme="dolce"] .from-sky-50 {
+    --tw-gradient-from: #fdf6e6 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(253 246 230 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(158 98 62 / 0.40);
+  }
+  html[data-theme="dolce"] .to-blue-100 {
+    --tw-gradient-to: #f0dfc0 var(--tw-gradient-to-position);
+  }
+  html[data-theme="dolce"] .btn-candy {
+    border-radius: 12px;
+    border: 1px solid rgb(62 44 35 / 0.35);
+    box-shadow: 0 4px 0 rgb(62 44 35 / 0.40), 0 10px 22px rgb(62 44 35 / 0.25);
+  }
+  html[data-theme="dolce"] .btn-candy:active {
+    box-shadow: 0 1px 0 rgb(62 44 35 / 0.45);
+  }
+  html[data-theme="dolce"] .map-path {
+    stroke: #fbf3e4;
+    opacity: 0.9;
+  }
+  html[data-theme="dolce"] .nav-tab-active {
+    border: 2px solid rgb(107 142 35 / 0.60);
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 0 2px rgb(251 243 228 / 0.7),
+      0 5px 14px rgb(62 44 35 / 0.28);
+  }
+  html[data-theme="dolce"] .booster-chip {
+    border: 1px solid rgb(107 142 35 / 0.45);
+    border-radius: 12px;
+  }
+  html[data-theme="dolce"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(251 243 228 / 0.85);
+    border-color: rgb(158 98 62 / 0.40);
+  }
+  html[data-theme="dolce"] .from-candy-blueberry {
+    --tw-gradient-from: #9e623e var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(158 98 62 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+  }
+  html[data-theme="dolce"] .to-blue-400,
+  html[data-theme="dolce"] .to-blue-500,
+  html[data-theme="dolce"] .to-blue-600 {
+    --tw-gradient-to: #6e4526 var(--tw-gradient-to-position);
+  }
+  html[data-theme="dolce"] .text-candy-blueberry {
+    color: rgb(110 69 38);
+  }
+
+  /* ---- Reino Caramelo: glossy, glaseado, glow alto ---- */
+  html[data-theme="caramelo"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 143 211 / 0.16)),
+      url('/images/themes/bg-caramelo.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #ff8fd3 0%, #e39ae6 50%, #b57bff 100%);
+  }
+  html[data-theme="caramelo"] .bg-white,
+  html[data-theme="caramelo"] .card-float {
+    background-color: rgb(255 240 246 / 0.97);
+  }
+  html[data-theme="caramelo"] .card-float {
+    border-radius: 26px;
+    border: 2px solid rgb(255 255 255 / 0.85);
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 0.95),
+      inset 0 -3px 8px rgb(255 79 163 / 0.12),
+      0 12px 30px rgb(160 60 140 / 0.30);
+  }
+  html[data-theme="caramelo"] .bg-slate-50,
+  html[data-theme="caramelo"] .bg-slate-100,
+  html[data-theme="caramelo"] .bg-sky-50,
+  html[data-theme="caramelo"] .bg-blue-50 {
+    background-color: rgb(252 226 238 / 0.92);
+  }
+  html[data-theme="caramelo"] .bg-emerald-50,
+  html[data-theme="caramelo"] .bg-sky-50\/60,
+  html[data-theme="caramelo"] .bg-sky-50\/50,
+  html[data-theme="caramelo"] .bg-sky-50\/40,
+  html[data-theme="caramelo"] .bg-white\/95,
+  html[data-theme="caramelo"] .bg-white\/90,
+  html[data-theme="caramelo"] .bg-white\/85,
+  html[data-theme="caramelo"] .bg-white\/80,
+  html[data-theme="caramelo"] .bg-white\/70,
+  html[data-theme="caramelo"] .bg-white\/50 {
+    background-color: rgb(255 240 246 / 0.93);
+  }
+  html[data-theme="caramelo"] .from-sky-100,
+  html[data-theme="caramelo"] .from-sky-50 {
+    --tw-gradient-from: #fff5fa var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(255 245 250 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(255 79 163 / 0.35);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 4px 12px rgb(255 79 163 / 0.15);
+  }
+  html[data-theme="caramelo"] .to-blue-100 {
+    --tw-gradient-to: #ffe0f0 var(--tw-gradient-to-position);
+  }
+  html[data-theme="caramelo"] .btn-candy {
+    border-radius: 20px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.5),
+      0 5px 0 rgb(160 40 110 / 0.45),
+      0 12px 26px rgb(160 60 140 / 0.35);
+  }
+  html[data-theme="caramelo"] .btn-candy:active {
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5), 0 1px 0 rgb(160 40 110 / 0.5);
+  }
+  html[data-theme="caramelo"] .map-path {
+    stroke: #ffffff;
+    opacity: 0.95;
+  }
+  html[data-theme="caramelo"] .nav-tab-active {
+    border-radius: 16px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.65),
+      0 0 18px rgb(255 79 163 / 0.40),
+      0 6px 16px rgb(160 60 140 / 0.30);
+  }
+  html[data-theme="caramelo"] .booster-chip {
+    border: 1px solid rgb(255 79 163 / 0.40);
+    border-radius: 16px;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.7);
+  }
+  html[data-theme="caramelo"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(255 240 246 / 0.88);
+    border-color: rgb(255 79 163 / 0.35);
+  }
+
+  /* ---- Siete Mares: madera oscura, dorado, pergamino (OSCURO) ---- */
+  html[data-theme="mares"] .bg-candy-sky {
+    background:
+      linear-gradient(180deg, rgb(6 20 36 / 0.42), rgb(6 20 36 / 0.28)),
+      url('/images/themes/bg-mares.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #0a2540 0%, #0f3a55 55%, #155e75 100%);
+  }
+  html[data-theme="mares"] .font-display {
+    font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    letter-spacing: 0.03em;
+  }
+  html[data-theme="mares"] .bg-white,
+  html[data-theme="mares"] .card-float {
+    background-color: rgb(74 50 42 / 0.96);
+    border: 1px solid rgb(232 185 62 / 0.35);
+    box-shadow: 0 10px 26px rgb(0 0 0 / 0.45);
+  }
+  html[data-theme="mares"] .bg-slate-50,
+  html[data-theme="mares"] .bg-slate-100,
+  html[data-theme="mares"] .bg-sky-50,
+  html[data-theme="mares"] .bg-blue-50 {
+    background-color: rgb(16 50 70 / 0.92);
+  }
+  html[data-theme="mares"] .bg-emerald-50,
+  html[data-theme="mares"] .bg-sky-50\/60,
+  html[data-theme="mares"] .bg-sky-50\/50,
+  html[data-theme="mares"] .bg-sky-50\/40,
+  html[data-theme="mares"] .bg-white\/95,
+  html[data-theme="mares"] .bg-white\/90,
+  html[data-theme="mares"] .bg-white\/85,
+  html[data-theme="mares"] .bg-white\/80,
+  html[data-theme="mares"] .bg-white\/70,
+  html[data-theme="mares"] .bg-white\/50 {
+    background-color: rgb(21 60 85 / 0.94);
+  }
+  html[data-theme="mares"] .text-emerald-600 {
+    color: rgb(52 211 153);
+  }
+  html[data-theme="mares"] .from-sky-100,
+  html[data-theme="mares"] .from-sky-50 {
+    --tw-gradient-from: #1c4258 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(28 66 88 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(62 193 200 / 0.40);
+    box-shadow: 0 0 12px rgb(62 193 200 / 0.10), 0 6px 16px rgb(0 0 0 / 0.40);
+  }
+  html[data-theme="mares"] .to-blue-100 {
+    --tw-gradient-to: #122c40 var(--tw-gradient-to-position);
+  }
+  html[data-theme="mares"] .btn-candy {
+    border-radius: 10px;
+    border: 1px solid rgb(60 40 10 / 0.55);
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 0 rgb(40 26 8 / 0.60), 0 10px 22px rgb(0 0 0 / 0.45);
+  }
+  html[data-theme="mares"] .btn-candy:active {
+    box-shadow: 0 1px 0 rgb(40 26 8 / 0.65);
+  }
+  html[data-theme="mares"] .bg-candy-choco,
+  html[data-theme="mares"] .bg-candy-choco\/95 {
+    background-color: rgb(8 24 40 / 0.95);
+  }
+  html[data-theme="mares"] .map-path {
+    stroke: #e8b93e;
+    opacity: 0.75;
+  }
+  html[data-theme="mares"] .nav-tab-active {
+    background: rgb(8 24 40 / 0.96);
+    border: 1px solid rgb(232 185 62 / 0.60);
+    border-radius: 10px;
+    box-shadow:
+      0 0 14px rgb(232 185 62 / 0.30),
+      inset 0 0 10px rgb(232 185 62 / 0.10);
+  }
+  html[data-theme="mares"] .nav-tab-active span {
+    color: rgb(250 224 150);
+    text-shadow: 0 0 8px rgb(232 185 62 / 0.55);
+  }
+  html[data-theme="mares"] .booster-chip {
+    border: 1px solid rgb(232 185 62 / 0.40);
+    border-radius: 10px;
+    box-shadow: 0 0 12px rgb(232 185 62 / 0.15), 0 6px 16px rgb(0 0 0 / 0.40);
+  }
+  html[data-theme="mares"] .text-slate-900\/45 {
+    color: rgb(147 197 253 / 0.6);
+  }
+  html[data-theme="mares"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(12 34 54 / 0.92);
+    border-color: rgb(232 185 62 / 0.30);
+  }
+  html[data-theme="mares"] .map-node .text-slate-300 {
+    color: rgb(232 185 62 / 0.45);
+  }
+
+  /* ================= CIELO SABIO 2.0 (AC-05) =================
+   * Tema gratuito por defecto con el MISMO nivel de detalle que los temas
+   * de pago: fondo ilustrado (bg-cielo.jpg) sobre degradado #7FB8F5→#C9B8F0,
+   * burbujas flotantes lentas, fichas crema con borde dorado y símbolo de
+   * esquina (flor/hoja/sol/ola), HUD en cápsula translúcida. */
+  html[data-theme="cielo"] .bg-candy-sky {
+    isolation: isolate; /* la capa de burbujas (::before) queda bajo el contenido */
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(201 184 240 / 0.10)),
+      url('/images/themes/bg-cielo.jpg') center / cover no-repeat,
+      linear-gradient(180deg, #7FB8F5 0%, #C9B8F0 100%);
+  }
+  /* Burbujas flotantes lentas: capa fija (cubre también el scroll del mapa),
+     puramente decorativa y ajena a interacción. */
+  html[data-theme="cielo"] .bg-candy-sky::before {
+    content: '';
+    position: fixed;
+    inset: -8% -4%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.12) 62%, transparent 72%) 8% 70% / 46px 46px no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.10) 62%, transparent 72%) 26% 40% / 26px 26px no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.12) 62%, transparent 72%) 55% 82% / 34px 34px no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.09) 62%, transparent 72%) 76% 30% / 22px 22px no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.40), rgb(255 255 255 / 0.12) 62%, transparent 72%) 88% 62% / 40px 40px no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.08) 62%, transparent 72%) 42% 12% / 18px 18px no-repeat;
+    animation: cielo-bubble-drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes cielo-bubble-drift {
+    from { transform: translateY(12px); opacity: 0.7; }
+    to   { transform: translateY(-34px); opacity: 1; }
+  }
+  /* HUD y tarjetas: cápsula translúcida crema con borde dorado suave */
+  html[data-theme="cielo"] .card-float {
+    background-color: rgb(255 250 238 / 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid rgb(224 181 74 / 0.42);
+    border-radius: 22px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.85),
+      0 10px 26px rgb(30 41 74 / 0.16);
+  }
+  html[data-theme="cielo"] .bg-white {
+    background-color: rgb(255 248 233 / 0.96);
+  }
+  html[data-theme="cielo"] .bg-slate-50,
+  html[data-theme="cielo"] .bg-slate-100,
+  html[data-theme="cielo"] .bg-sky-50,
+  html[data-theme="cielo"] .bg-blue-50 {
+    background-color: rgb(255 243 222 / 0.9);
+  }
+  html[data-theme="cielo"] .bg-emerald-50,
+  html[data-theme="cielo"] .bg-sky-50\/60,
+  html[data-theme="cielo"] .bg-sky-50\/50,
+  html[data-theme="cielo"] .bg-sky-50\/40,
+  html[data-theme="cielo"] .bg-white\/95,
+  html[data-theme="cielo"] .bg-white\/90,
+  html[data-theme="cielo"] .bg-white\/85,
+  html[data-theme="cielo"] .bg-white\/80,
+  html[data-theme="cielo"] .bg-white\/70,
+  html[data-theme="cielo"] .bg-white\/50 {
+    background-color: rgb(255 250 238 / 0.9);
+  }
+  html[data-theme="cielo"] .from-sky-100,
+  html[data-theme="cielo"] .from-sky-50 {
+    --tw-gradient-from: #FFF8E9 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(255 248 233 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border: 1px solid rgb(224 181 74 / 0.35);
+  }
+  html[data-theme="cielo"] .to-blue-100,
+  html[data-theme="cielo"] .to-indigo-100 {
+    --tw-gradient-to: #F3EDFB var(--tw-gradient-to-position);
+  }
+  html[data-theme="cielo"] .btn-candy {
+    border-radius: 18px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.45),
+      0 5px 0 rgb(30 41 74 / 0.22),
+      0 10px 22px rgb(30 41 74 / 0.20);
+  }
+  html[data-theme="cielo"] .btn-candy:active {
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), 0 1px 0 rgb(30 41 74 / 0.25);
+  }
+  html[data-theme="cielo"] .map-path {
+    stroke: #ffffff;
+    opacity: 0.9;
+  }
+  html[data-theme="cielo"] .nav-tab-active {
+    border-radius: 16px;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.7),
+      0 0 16px rgb(224 181 74 / 0.45),
+      0 6px 16px rgb(30 41 74 / 0.18);
+  }
+  html[data-theme="cielo"] .booster-chip {
+    border: 1.5px solid rgb(224 181 74 / 0.50);
+    border-radius: 14px;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.75);
+  }
+  html[data-theme="cielo"] .map-node.bg-slate-100\/80 {
+    background-color: rgb(255 248 233 / 0.9);
+    border-color: rgb(224 181 74 / 0.40);
+  }
+
+  /* Fichas del tablero: tarjeta crema con borde dorado suave y un pequeño
+     símbolo de esquina (flor / hoja / sol / ola, rotando por posición). */
+  html[data-theme="cielo"] .match-tile:not(.match-tile-sel) {
+    background-color: rgb(255 248 233 / 0.97);
+    background-image: none;
+    border: 2px solid rgb(224 181 74 / 0.55);
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.9),
+      0 4px 10px rgb(30 41 74 / 0.14);
+  }
+  /* La ficha de lengua nativa se distingue con un tinte lavanda-crema */
+  html[data-theme="cielo"] .match-tile-native:not(.match-tile-sel) {
+    background-color: rgb(243 237 251 / 0.97);
+  }
+  html[data-theme="cielo"] .match-tile::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 13px;
+    height: 13px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  html[data-theme="cielo"] .match-tile:nth-child(4n+1)::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23F15BB5'%3E%3Ccircle cx='12' cy='5.5' r='3.4'/%3E%3Ccircle cx='18.2' cy='10.5' r='3.4'/%3E%3Ccircle cx='15.9' cy='17.8' r='3.4'/%3E%3Ccircle cx='8.1' cy='17.8' r='3.4'/%3E%3Ccircle cx='5.8' cy='10.5' r='3.4'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='3' fill='%23E0B54A'/%3E%3C/svg%3E");
+  }
+  html[data-theme="cielo"] .match-tile:nth-child(4n+2)::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 20 4c0 10-6 16-16 16Z' fill='%237FB069'/%3E%3Cpath d='M6.5 17.5C10 12 14 8.5 18 6' stroke='%235C8A4D' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  html[data-theme="cielo"] .match-tile:nth-child(4n+3)::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='%23E8C14B'/%3E%3Cg stroke='%23E8C14B' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2.5v3'/%3E%3Cpath d='M12 18.5v3'/%3E%3Cpath d='M2.5 12h3'/%3E%3Cpath d='M18.5 12h3'/%3E%3Cpath d='M5 5l2.1 2.1'/%3E%3Cpath d='M16.9 16.9L19 19'/%3E%3Cpath d='M19 5l-2.1 2.1'/%3E%3Cpath d='M7.1 16.9L5 19'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  html[data-theme="cielo"] .match-tile:nth-child(4n+4)::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%235FA8F5' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 15.5c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%235FA8F5' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-theme="cielo"] .bg-candy-sky::before { animation: none; }
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Nunito', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    overscroll-behavior-y: none;
+  }
+
+  .font-display {
+    font-family: 'Baloo 2', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+}
+
+@layer components {
+  /* Botón candy 3D: cuerpo con degradado + "base" oscura inferior */
+  .btn-candy {
+    @apply font-display font-bold text-white select-none cursor-pointer
+      transition-transform duration-150 ease-out active:translate-y-1 active:shadow-none
+      disabled:opacity-50 disabled:pointer-events-none;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18), 0 10px 20px rgba(0, 0, 0, 0.12);
+  }
+  .btn-candy:active {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .card-float {
+    @apply bg-white rounded-3xl;
+    box-shadow: 0 8px 24px rgba(30, 58, 95, 0.12), 0 2px 6px rgba(30, 58, 95, 0.07);
+  }
+
+  .tile-3d {
+    box-shadow: 0 4px 0 rgba(15, 23, 42, 0.10), 0 8px 16px rgba(30, 58, 95, 0.10);
+  }
+  .tile-3d:active {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+  }
+}
+
+@layer utilities {
+  /* Colores oficiales de tonos del pinyin */
+  .tone-1 { color: #e5484d; }
+  .tone-2 { color: #f76b15; }
+  .tone-3 { color: #30a46c; }
+  .tone-4 { color: #3e63dd; }
+  .tone-0 { color: #8b8b98; }
+  /* Neón: mismos tonos aclarados para contraste sobre panel oscuro */
+  html[data-theme="neon"] .tone-1 { color: #ff6b72; }
+  html[data-theme="neon"] .tone-2 { color: #ff9a4d; }
+  html[data-theme="neon"] .tone-3 { color: #4ade80; }
+  html[data-theme="neon"] .tone-4 { color: #7aa2ff; }
+  html[data-theme="neon"] .tone-0 { color: #a8a8b4; }
+
+  .bg-candy-sky {
+    background:
+      radial-gradient(1200px 500px at 80% -10%, rgba(59, 130, 246, 0.20), transparent 60%),
+      radial-gradient(900px 420px at 10% 0%, rgba(148, 163, 184, 0.28), transparent 55%),
+      linear-gradient(180deg, #f8fafc 0%, #eef4fb 55%, #e6edf6 100%);
+  }
+
+  .text-balance { text-wrap: balance; }
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.06); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes particle-fly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+@keyframes star-spin {
+  0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+  70% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes path-dash {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes hint-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.95), 0 0 26px 8px rgba(96, 165, 250, 0.65); transform: scale(1.06); }
+}
+
+.anim-float { animation: float-y 3s ease-in-out infinite; }
+.anim-pop { animation: pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.anim-wiggle { animation: wiggle 0.5s ease-in-out infinite; }
+.anim-shake { animation: shake-x 0.4s ease-in-out; }
+.anim-pulse-soft { animation: pulse-soft 1.6s ease-in-out infinite; }
+.anim-hint { animation: hint-glow 1.2s ease-in-out 2; }
+/* TC-FIX-001: anillo de la pista como capa hija (fiable en WebView Android) */
+.hint-ring { animation: hint-pulse 1.2s ease-in-out 2; }
+@keyframes hint-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.anim-star { animation: star-spin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.particle { animation: particle-fly 0.7s ease-out forwards; }
+
+/* FEAT-01: acordeones de Tienda — 280 ms (spec 250–300 ms) animando solo
+   grid-template-rows: composición barata, 60 fps en gama media. */
+.acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms ease-in-out; }
+.acc-body.open { grid-template-rows: 1fr; }
+.acc-inner { overflow: hidden; min-height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-wiggle, .anim-pulse-soft, .anim-hint { animation: none; }
+  /* Sin animación, la pista igual debe verse: anillo estático */
+  .anim-hint { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.95), 0 0 26px 8px rgba(96, 165, 250, 0.65); }
+  .anim-pop, .anim-star { animation-duration: 0.01s; }
+  .particle { animation-duration: 0.01s; }
+  .acc-body { transition: none; }
+}

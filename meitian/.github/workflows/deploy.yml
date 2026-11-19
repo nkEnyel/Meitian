@@ -1,0 +1,51 @@
+name: CI y despliegue a Railway
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: railway-production
+
+env:
+  DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/meitian
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: ci-password
+          MYSQL_DATABASE: meitian
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Aplicar esquema a la MySQL de prueba
+        run: npm run db:push
+      - name: Tests (unitarios + integración)
+        run: npm test
+      - name: Build de producción
+        run: npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 5.2.0 fijada: la 5.3.0 rompió la autenticación con project token en CI
+      - run: npm install -g @railway/cli@5.2.0
+      - name: Desplegar a Railway (producción)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --service app --ci
