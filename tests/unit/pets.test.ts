@@ -15,7 +15,7 @@ describe('Parte IV — Catálogo de mascotas', () => {
     expect(PETS_BY_ID.maneki.price).toBe(1600);
     expect(PETS_BY_ID.capibara.rarity).toBe('epica');
     expect(PETS_BY_ID.axolotl.perk).toMatchObject({ type: 'vidas_recarga' });
-    expect(PETS_BY_ID.maneki.perk).toMatchObject({ type: 'booster_periodico', booster: 'random' });
+    expect(PETS_BY_ID.maneki.perk).toMatchObject({ type: 'booster_periodico', booster: 'hammer' });
   });
 
   it('los 5 avatares legados tienen mascota equivalente (migración §IV.8.4)', () => {
@@ -148,9 +148,10 @@ describe('Parte IV — Regalos periódicos (§IV.8.3)', () => {
     expect(giftNextAt(tick, t0)).toBe(t0 + 14 * H);
   });
 
-  it('maneki regala un booster aleatorio del inventario', () => {
+  it('maneki regala martillo (PET-002/003: regalos solo de boosters físicos)', () => {
+    // Antes el regalo era aleatorio e incluía 'hint' (pedagógico): prohibido.
     const b = rollGiftBooster(PETS_BY_ID.maneki, () => 0.99);
-    expect(['fan', 'hint', 'hammer']).toContain(b);
+    expect(b).toBe('hammer');
     expect(rollGiftBooster(PETS_BY_ID.dragon)).toBe('hammer');
     expect(rollGiftBooster(PETS_BY_ID.zorro)).toBe('fan');
   });

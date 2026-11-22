@@ -9,6 +9,8 @@ function base(over: Partial<PairProgress> = {}): PairProgress {
     coins: 100,
     stars: { 1: 3 },
     maxLevel: 1,
+    cleanLevels: { 1: true },
+    mastered: [],
     boosters: { fan: 1, hint: 1, hammer: 1 },
     library: [],
     album: [],
@@ -28,6 +30,7 @@ function base(over: Partial<PairProgress> = {}): PairProgress {
     seenBosses: [],
     adaptive: { skill: 0, step: 0, window: [], winStreak: 0, failsOnLevel: {}, lastPlayedAt: 0 },
     wordDiff: {},
+    weeklyEvent: null,
     pets: {
       owned: [], equipped: null, bond: {}, giftStored: {}, giftLastTick: {},
       repaso: { date: '', wordIds: [], correct: 0 },
@@ -172,10 +175,10 @@ describe('progressEqual — comparación del sync', () => {
       `"spins":1,"exams":{},"hskUnlocked":1,"themesOwned":["cielo"],"theme":"cielo",` +
       `"avatarsOwned":["default"],"avatar":"default","levelsWon":0,"adsWatched":0,` +
       `"minigameStars":{},"album":[],"library":[],"boosters":{"hammer":1,"hint":1,"fan":1},` +
-      `"adaptive":{"failsOnLevel":{},"lastPlayedAt":0,"skill":0,"step":0,"winStreak":0,"window":[]},"wordDiff":{},` +
+      `"adaptive":{"failsOnLevel":{},"lastPlayedAt":0,"skill":0,"step":0,"winStreak":0,"window":[]},"weeklyEvent":null,"wordDiff":{},` +
       `"pets":{"bond":{},"equipped":null,"giftLastTick":{},"giftStored":{},"owned":[],` +
       `"repaso":{"correct":0,"date":"","wordIds":[]}},` +
-      `"maxLevel":1,"stars":{"1":3},"coins":500,"lastHeartTs":1700000000000,"hearts":5}`,
+      `"maxLevel":1,"stars":{"1":3},"cleanLevels":{"1":true},"mastered":[],"coins":500,"lastHeartTs":1700000000000,"hearts":5}`,
     );
     expect(progressEqual(a, shuffled)).toBe(true);
     expect(progressEqual(a, { ...shuffled, coins: 501 })).toBe(false);

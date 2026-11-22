@@ -1,0 +1,495 @@
+{
+  "meta": {
+    "name": "meitian_config",
+    "version": "2.0",
+    "source_of_truth": "Meitian_Plan_Maestro_v2.md",
+    "spec_ref": "Meitian_Especificacion_Auditable_v1.1.md",
+    "role": "Datos tabulares para validacion automatica por agentes/scripts. Reglas semanticas en el markdown. Nucleo del juego: memo-pairs (NO tablero de letras; ese modo es Fase 3)."
+  },
+  "core_game": {
+    "engine": "memo_pairs",
+    "board": {
+      "tile_types": [
+        "word_meaning",
+        "image",
+        "audio",
+        "oxidized_review",
+        "frozen",
+        "chained"
+      ],
+      "modes": [
+        "moves",
+        "time"
+      ],
+      "level_duration_sec": {
+        "min": 60,
+        "max": 90
+      },
+      "boss_every": 15,
+      "challenge_every": 10,
+      "double_boss_at": "niveles 10 y 15 coincidentes (30, 60, 90...)",
+      "minigames_every": 20
+    },
+    "oxidized_tiles": {
+      "id": "OXIDO_SRS",
+      "source": "Biblioteca de Repaso (errores/Elo por palabra)",
+      "reappear_hours": 72,
+      "max_board_pct": 0.2,
+      "clean_bonus_mult": 2.0,
+      "invulnerable": true,
+      "family_multiplier": {
+        "FAM-A": 1.0,
+        "FAM-B": 1.2,
+        "FAM-C": 1.4
+      },
+      "consolidated_after": "5 aciertos espaciados sin ayuda",
+      "intervals_base_days": [
+        1,
+        2,
+        4,
+        7,
+        14,
+        30
+      ]
+    },
+    "helped_words": {
+      "flag": "aprendida_con_ayuda",
+      "irrevocable": true,
+      "priority_reappear": true
+    }
+  },
+  "language_pairs": {
+    "ui_languages": [
+      "es",
+      "en",
+      "it",
+      "pt",
+      "fr",
+      "de",
+      "ru",
+      "ar",
+      "zh"
+    ],
+    "target_langs_selectable": [
+      "zh",
+      "en",
+      "es",
+      "it",
+      "pt",
+      "fr",
+      "de",
+      "ru",
+      "ar"
+    ],
+    "progress_isolation_key": "meitian-save-{native}-{target}",
+    "families": {
+      "FAM-A": {
+        "definition": "misma familia linguistica y alfabeto",
+        "srs_multiplier": 1.0
+      },
+      "FAM-B": {
+        "definition": "alfabeto distinto, gramatica comparable",
+        "srs_multiplier": 1.2
+      },
+      "FAM-C": {
+        "definition": "escritura no alfabetica o lengua tonal",
+        "srs_multiplier": 1.4,
+        "writing_phase_recommended": true
+      }
+    },
+    "rules": {
+      "PED-005": "contenido segmentado por par; nunca mezclar pares en sesion",
+      "L1-008": "fase de escritura 3-5 pantallas antes del nivel 1 en FAM-C",
+      "NO_SPANISH_FALLBACK": "sin fallback a espanol para L1 sin traduccion; aviso en L1 del usuario",
+      "content_mold": "chino primero (HSK + escritura); replicar molde por par en Fase 2"
+    }
+  },
+  "boosters": {
+    "taxonomy": [
+      "fisico",
+      "pedagogico",
+      "meta"
+    ],
+    "fisicos": {
+      "hammer": {
+        "name": "Martillo",
+        "effect": "rompe 1 capa obstaculo",
+        "unlock_level": 5,
+        "price": {
+          "soft": 80,
+          "premium": 8
+        }
+      },
+      "fan": {
+        "name": "Ventilador",
+        "effect": "disipa niebla / empuja",
+        "unlock_level": 6,
+        "price": {
+          "soft": 100,
+          "premium": 10
+        }
+      },
+      "shield": {
+        "name": "Escudo",
+        "effect": "protege de 1 fallo",
+        "unlock_stage": "S5",
+        "price": {
+          "soft": 120,
+          "premium": 10
+        }
+      },
+      "time": {
+        "name": "Reloj",
+        "effect": "+30s en modo tiempo",
+        "unlock_stage": "S5",
+        "price": {
+          "soft": 60,
+          "premium": 6
+        }
+      }
+    },
+    "pedagogicos": {
+      "hint": {
+        "name": "Pista",
+        "effect": "revela 1 pareja",
+        "unlock_level": 3,
+        "price": {
+          "soft": 60,
+          "premium": null
+        },
+        "srs_flag": true
+      },
+      "reveal": {
+        "name": "Revelador",
+        "effect": "revela traduccion 3s",
+        "unlock_stage": "S3",
+        "price": {
+          "soft": 150,
+          "premium": null
+        },
+        "srs_flag": true
+      },
+      "slowaudio": {
+        "name": "Altavoz Lento",
+        "effect": "audio L2 a 0.75x",
+        "unlock_stage": "S3",
+        "price": {
+          "soft": 0,
+          "premium": null
+        },
+        "srs_flag": true
+      },
+      "translator": {
+        "name": "Traductor Relampago",
+        "effect": "traduccion/contexto L1 3s",
+        "unlock_stage": "S2",
+        "price": {
+          "soft": null,
+          "premium": 10,
+          "pack_5": 40
+        },
+        "srs_flag": true
+      }
+    },
+    "meta": {
+      "revive": {
+        "name": "Revivir",
+        "effect": "continua tras fallo en boss/desafio",
+        "price": {
+          "soft": 50,
+          "premium": 3
+        }
+      },
+      "racket": {
+        "name": "Raqueta",
+        "effect": "recupera streak (max 1/semana)",
+        "price": {
+          "soft": 200,
+          "cash": 0.49
+        },
+        "unlock_stage": "S4"
+      }
+    },
+    "rules": {
+      "BST-R01": "ningun fisico revela letras/traducciones/soluciones",
+      "BST-R02": "todo pedagogico marca aprendida_con_ayuda",
+      "BST-R03": "hint/reveal/slowaudio solo moneda suave",
+      "BST-R05": "translator unico pedagogico monetizable con dinero real",
+      "BST-R06": "ningun booster aplica sobre ficha oxidad",
+      "BST-R07": "desactivados en jefes y duelos (memoria pura)"
+    }
+  },
+  "pets": {
+    "perk_whitelist": [
+      "booster_fisico_gratis_con_cooldown",
+      "bonus_porcentaje_monedas_suaves",
+      "bonus_vidas",
+      "cosmeticos",
+      "repaso_diario"
+    ],
+    "perk_blacklist": [
+      "pistas_de_palabras",
+      "traducciones",
+      "autocompletar",
+      "desbloqueo_de_oxido",
+      "revelar_tono_genero_caso"
+    ],
+    "caps": {
+      "vidasRecargaMax": 0.5,
+      "vidasExtraMax": 2,
+      "economiaPerlasMax": 0.2,
+      "regalosAcumuladosMax": 3,
+      "repasoPalabrasMax": 3
+    },
+    "bond_progression": "por sesiones jugadas; acelerable solo con moneda suave",
+    "shop_rule": "solo cosmeticos o reduccion de cooldowns; nunca habilidades de conocimiento",
+    "unlock": {
+      "basic_pet_stage": "S2",
+      "bond_system_stage": "S4",
+      "abilities_stage": "S6"
+    },
+    "pending_fix": "eliminar 'hint'/'random' de booster_periodico (violacion PET-003 detectada)"
+  },
+  "competition": {
+    "modes": [
+      "duelo_online_en_vivo",
+      "reto_fantasma_por_enlace",
+      "quiz_duel",
+      "ligas_semanales_F3",
+      "torneos_por_enlace_F3"
+    ],
+    "rules": {
+      "same_pair_only": "toda comparativa entre usuarios del MISMO par L1->L2",
+      "server_validated_scores": true,
+      "no_free_chat_if_minors": true,
+      "league_size": "20-30 jugadores por par y nivel",
+      "season_weeks": 1
+    }
+  },
+  "economy": {
+    "currencies": {
+      "soft": "perla",
+      "premium": "cristal"
+    },
+    "earn_per_level_soft": {
+      "min": 15,
+      "max": 25,
+      "no_fail_mult": 1.5,
+      "relaxed_mult": 0.75
+    },
+    "lives": {
+      "max": 5,
+      "regen_min": 30,
+      "current_code": 4
+    },
+    "ads": {
+      "only_opt_in": true,
+      "forced_interstitials": false,
+      "rewarded_caps_per_day": {
+        "double_reward": 3,
+        "extra_life": 2,
+        "extra_racket": 1
+      }
+    },
+    "shop": {
+      "starter_pack": {
+        "price_usd": 0.99,
+        "contents": {
+          "crystals": 200,
+          "hammer": 5,
+          "translator": 2
+        },
+        "first_purchase_only": true
+      },
+      "crystal_packs": [
+        {
+          "crystals": 100,
+          "price_usd": 1.99
+        },
+        {
+          "crystals": 550,
+          "price_usd": 8.99,
+          "bonus_pct": 10
+        },
+        {
+          "crystals": 1200,
+          "price_usd": 16.99,
+          "bonus_pct": 20
+        },
+        {
+          "crystals": 3200,
+          "price_usd": 39.99,
+          "bonus_pct": 30
+        }
+      ],
+      "subscription_plus": {
+        "price_usd_monthly": 4.99,
+        "includes": [
+          "vidas_ilimitadas",
+          "boosters_fisicos_ilimitados",
+          "sin_anuncios"
+        ],
+        "coin_mult": 1.5,
+        "explicitly_excludes": [
+          "traductores",
+          "salto_de_oxido",
+          "rescates_ilimitados_streak"
+        ],
+        "pending_decision": "minijuegos y multi-idioma tras premium: revisar PED-002 (vender contenido de practica)"
+      },
+      "event_pass": {
+        "price_usd": 2.99,
+        "free_alternative": "15 niveles del evento",
+        "expiry_days": 5
+      },
+      "writing_course_per_language_usd": 2.99,
+      "extra_l2_monthly_usd": 1.99
+    },
+    "banned": [
+      "loot_boxes",
+      "venta_pistas_pedagogicas_por_dinero_real",
+      "compra_de_oxido"
+    ]
+  },
+  "security": {
+    "SEC-001": "toda compra validada en servidor (Play Billing receipt); cliente nunca concede items",
+    "SEC-002": "ningun keystore/jks/clave en repo; clave del ZIP de distribucion rotada",
+    "SEC-003": "sync: timestamps de servidor + schema estricto (reemplaza confianza en clientTs y data:unknown)",
+    "SEC-004": "scores competitivos derivados de datos verificables de partida (semilla + log + checksum)",
+    "SEC-005": "service worker precachea app shell; abre offline tras primer uso; renombrar cache linguamatch->meitian",
+    "SEC-006": "IDs de anuncios de produccion; isTesting solo en dev",
+    "audit_verdicts_real": {
+      "billing_simulated": {
+        "status": "FAIL",
+        "evidence": "src/pages/Shop.tsx confirmPurchase: addCoins/setNoAds locales"
+      },
+      "keystore_in_repo": {
+        "status": "PASS",
+        "evidence": "0 keystores en repo GitHub (la exposicion fue en el ZIP de distribucion)"
+      },
+      "offline_cache": {
+        "status": "FAIL",
+        "evidence": "public/sw.js precachea solo manifest+iconos; HTML network-first sin fallback util"
+      },
+      "sync_client_timestamps": {
+        "status": "FAIL",
+        "evidence": "api/queries/users.ts putProgress persiste clientTs; sync.ts data: z.unknown()"
+      },
+      "leaderboard_client_scores": {
+        "status": "PARTIAL",
+        "evidence": "ghost.ts valida timeline del creador pero acepta attempt del cliente; ranking deriva de progress falsificable"
+      },
+      "ads_test_ids": {
+        "status": "FAIL",
+        "evidence": "ads.ts IDs de prueba + isTesting:true; @capacitor-community/admob ausente de package.json"
+      },
+      "chinese_anchored_content": {
+        "status": "PARTIAL",
+        "evidence": "vocabulary.ts chino-HSK; wTarget(L2!=zh) = traduccion de lista china; wGrammar fallback espanol"
+      },
+      "pets_pedagogical_filter": {
+        "status": "PARTIAL",
+        "evidence": "pets.ts booster_periodico puede otorgar 'hint'/'random' (viola PET-003)"
+      },
+      "versioning": {
+        "status": "FAIL",
+        "evidence": "package.json version 0.0.0; sin v1.3/v1.4 en repo"
+      }
+    }
+  },
+  "compliance": {
+    "CMP-001": "politica de privacidad previa al onboarding; definir publico (infantil/general); GDPR-K/COPPA/Families si aplica",
+    "CMP-002": "version de informe QA == package.json == artefacto de consola",
+    "CMP-003": "E2E en dispositivos fisicos con evidencia antes de release",
+    "CMP-004": "solo permisos estrictamente necesarios",
+    "CMP-005": "frases prefabricadas en competencia si hay menores"
+  },
+  "roadmap_phases": {
+    "F0_blockers_weeks": "2-4",
+    "F0_tasks": [
+      "billing+receipts",
+      "server-authoritative sync",
+      "server-validated scores",
+      "offline app shell",
+      "key rotation+versioning"
+    ],
+    "F1_pedagogy_weeks": "3-5",
+    "F1_tasks": [
+      "oxidized tiles on memo board",
+      "aprendida_con_ayuda flag",
+      "booster taxonomy unification",
+      "pets hint purge",
+      "FAM multipliers"
+    ],
+    "F2_content_weeks": "4-8",
+    "F2_tasks": [
+      "per-pair vocab manifests",
+      "no spanish fallback",
+      "FAM-C writing phase",
+      "writing course + extra L2 SKUs"
+    ],
+    "F3_competition_weeks": "3-6",
+    "F3_tasks": [
+      "weekly leagues",
+      "link tournaments",
+      "word-forming minigame (S6+)",
+      "prefab chat"
+    ],
+    "F4_liveops": [
+      "pair-segmented dashboards",
+      "weekly themed events",
+      "A/B booster pricing"
+    ]
+  },
+  "agent_rules": {
+    "do_not": [
+      "rewritir el motor memo-pairs",
+      "anadir mecanicas antes de cerrar F1",
+      "cobrar antes de F0 completa",
+      "abrir idiomas nuevos antes de 2.1",
+      "usar intersticiales forzados"
+    ],
+    "report_format": "por tarea: veredicto PASS/FAIL, evidencia (archivo+linea o test), contra que regla del config"
+  },
+  "metrics": {
+    "mandatory_segmentation": "todo KPI filtrado por par L1->L2",
+    "thresholds": {
+      "retention_d1_pct": 40,
+      "retention_d7_pct": 20,
+      "retention_d30_pct": 10,
+      "conversion_pct": [
+        2,
+        5
+      ]
+    },
+    "learning_kpis": [
+      "pct_ayuda_a_consolidada",
+      "tiempo_medio_consolidacion_dias",
+      "pct_usuarios_racha_7d",
+      "duelos_por_sesion_pct"
+    ],
+    "targets": {
+      "6m": {
+        "d1": 40,
+        "d7": 20,
+        "d30": 10,
+        "conv": 2
+      },
+      "12m": {
+        "d1": 45,
+        "d7": 25,
+        "d30": 12,
+        "conv": [
+          3,
+          5
+        ]
+      },
+      "24m": {
+        "d1": 45,
+        "d7": 25,
+        "d30": 12,
+        "conv": 5
+      }
+    }
+  }
+}

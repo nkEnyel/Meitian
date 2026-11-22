@@ -89,6 +89,23 @@ export function mergeProgress(
   const ca = (da.calendar ?? {}) as Dict;
   const cb = (db.calendar ?? {}) as Dict;
 
+  // Reto semanal: semana distinta → gana la más reciente (weekId compara como
+  // texto); misma semana → progreso máximo y premio cobrado si lo cobró
+  // cualquiera de los dos dispositivos (evita doble cobro).
+  const ea = (da.weeklyEvent ?? null) as { weekId?: string; topic?: string; count?: number; claimed?: boolean } | null;
+  const eb = (db.weeklyEvent ?? null) as { weekId?: string; topic?: string; count?: number; claimed?: boolean } | null;
+  const weeklyEvent = (() => {
+    if (!ea) return eb ?? null;
+    if (!eb) return ea;
+    if (str(ea.weekId) !== str(eb.weekId)) return str(ea.weekId) >= str(eb.weekId) ? ea : eb;
+    return {
+      weekId: str(ea.weekId),
+      topic: str(ea.topic || eb.topic),
+      count: Math.max(num(ea.count), num(eb.count)),
+      claimed: !!(ea.claimed || eb.claimed),
+    };
+  })();
+
   const ba = (da.boosters ?? {}) as Dict;
   const bb = (db.boosters ?? {}) as Dict;
 
@@ -133,6 +150,11 @@ export function mergeProgress(
     lastHeartTs: hearts.ts,
     coins: Math.max(num(da.coins), num(db.coins)),
     stars: mergeNumRecord((da.stars ?? {}) as Dict, (db.stars ?? {}) as Dict) as Record<number, number>,
+    // AC-03: niveles completados SIN boosters (OR por clave: basta un
+    // dispositivo que lo completara limpio). Es la base del ranking.
+    cleanLevels: mergeBoolRecord((da.cleanLevels ?? {}) as Dict, (db.cleanLevels ?? {}) as Dict) as Record<number, true>,
+    // AC-03: palabras dominadas del Libro de Repaso (unión sin duplicados).
+    mastered: unionList(da.mastered, db.mastered),
     maxLevel: Math.max(num(da.maxLevel, 1), num(db.maxLevel, 1)),
     boosters: {
       fan: Math.max(num(ba.fan), num(bb.fan)),
@@ -161,6 +183,7 @@ export function mergeProgress(
     adaptive,
     wordDiff: mergeNumRecord((da.wordDiff ?? {}) as Dict, (db.wordDiff ?? {}) as Dict),
     pets,
+    weeklyEvent: weeklyEvent as PairProgress['weeklyEvent'],
   };
 }
 

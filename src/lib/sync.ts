@@ -2,6 +2,7 @@ import { trpcVanilla } from '../providers/trpc';
 import { getAuth, onAuthChange } from './auth';
 import { onlineCapable } from './apiConfig';
 import { mergeProgress, progressEqual, type PairProgress } from './progressMerge';
+import { raiseWallet } from './wallet';
 
 /**
  * Motor de sincronización de progreso con la nube (fusión profunda por par).
@@ -89,6 +90,9 @@ export async function syncNow(activePair?: string): Promise<'ok' | 'skip' | 'err
         localStorage.setItem(pairStorageKey(row.pairKey), JSON.stringify(merged));
         if (row.pairKey === activePair) activeChanged = true;
       }
+      // Perlas globales: el monedero de cuenta sube si la nube trae un saldo
+      // mayor en cualquier par (fusión por máximo, nunca baja por un pull).
+      raiseWallet((merged as { coins?: unknown }).coins);
       newMeta[row.pairKey] = Math.max(newMeta[row.pairKey] ?? 0, serverTs);
       // El servidor no tiene la fusión completa → re-subir con ts actual para converger.
       if (!progressEqual(merged, row.data)) {

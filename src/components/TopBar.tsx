@@ -1,6 +1,7 @@
-import { Infinity as InfinityIcon, Cloud, CloudOff } from 'lucide-react';
+import { Infinity as InfinityIcon, Cloud, CloudOff, Settings as SettingsIcon } from 'lucide-react';
 import Pearl from './Pearl';
 import ThemeIcon from './ThemeIcon';
+import SettingsModal from './SettingsModal';
 import { useEffect, useState } from 'react';
 import { effectiveMaxHearts, effectiveRegenMs, msToNextHeart, useGame } from '../lib/store';
 import { TARGET_LANGS } from '../game/levels';
@@ -19,6 +20,7 @@ export default function TopBar({ onHearts, onCoins, onProfile, onAccount }: { on
   const { t } = useI18n();
   const [, tick] = useState(0);
   const [authed, setAuthed] = useState(!!getAuth());
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => onAuthChange((a) => setAuthed(!!a)), []);
   const totalStars = Object.values(state.stars).reduce((a, b) => a + b, 0);
   const target = TARGET_LANGS.find((l) => l.code === targetCode(state.profile?.targetLang)) ?? TARGET_LANGS[0];
@@ -88,7 +90,13 @@ export default function TopBar({ onHearts, onCoins, onProfile, onAccount }: { on
             ? <Cloud className={`w-4 h-4 ${authed ? 'text-candy-mint' : 'text-candy-choco/40'}`} />
             : <CloudOff className="w-4 h-4 text-candy-choco/30" />}
         </button>
+
+        <button onClick={() => setSettingsOpen(true)} aria-label={t('settings.title')}
+          className="flex items-center justify-center w-11 h-11 rounded-full bg-slate-50 active:scale-90 transition-transform cursor-pointer">
+          <SettingsIcon className="w-4 h-4 text-candy-choco/60" />
+        </button>
       </div>
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </header>
   );
 }

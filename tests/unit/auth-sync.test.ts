@@ -77,8 +77,8 @@ describe('API: registro e inicio de sesión por correo', () => {
   });
 });
 
-describe('API: sincronización de progreso (last-write-wins)', () => {
-  it('sube pares, los devuelve y respeta el más nuevo', async () => {
+describe('API: sincronización de progreso (autoridad de servidor, SEC-003)', () => {
+  it('sube pares, los devuelve y el último push llegado es el que manda', async () => {
     const { token } = await appRouter.createCaller(ctx()).auth.login({ email: EMAIL, password: PASSWORD });
     const authed = appRouter.createCaller(ctx(token));
 
@@ -86,31 +86,47 @@ describe('API: sincronización de progreso (last-write-wins)', () => {
     expect(await authed.sync.getAll()).toEqual([]);
 
     // Sube dos pares
-    const t1 = new Date('2026-01-01T10:00:00Z');
     const rows = await authed.sync.push({
       items: [
-        { pairKey: 'es-zh', data: { maxLevel: 12, coins: 300 }, updatedAt: t1 },
-        { pairKey: 'es-en', data: { maxLevel: 4 }, updatedAt: t1 },
+        { pairKey: 'es-zh', data: { maxLevel: 12, coins: 300 } },
+        { pairKey: 'es-en', data: { maxLevel: 4 } },
       ],
     });
     expect(rows).toHaveLength(2);
 
-    // Un push con timestamp MÁS VIEJO no sobrescribe
-    const older = new Date('2025-12-31T10:00:00Z');
+    // SEC-003: el servidor ignora la fecha del cliente y escribe con la suya.
+    // Un push posterior sobrescribe aunque el cliente declare una fecha VIEJA
+    // (la fusión entre dispositivos ocurre en el cliente antes de subir).
+    const stale = Date.now() - 365 * 24 * 3600 * 1000; // hace un año
     const after = await authed.sync.push({
-      items: [{ pairKey: 'es-zh', data: { maxLevel: 1, coins: 0 }, updatedAt: older }],
+      items: [{ pairKey: 'es-zh', data: { maxLevel: 20, coins: 450 }, clientUpdatedAt: stale }],
     });
     const esZh = after.find((r) => r.pairKey === 'es-zh');
-    expect((esZh?.data as { maxLevel: number }).maxLevel).toBe(12);
+    expect((esZh?.data as { maxLevel: number }).maxLevel).toBe(20);
+    // La fecha de escritura la pone el servidor (≈ ahora), no el cliente.
+    expect(new Date(esZh!.updatedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
+  });
 
-    // Uno más nuevo SÍ sobrescribe
-    const newer = new Date('2026-02-01T10:00:00Z');
-    const after2 = await authed.sync.push({
-      items: [{ pairKey: 'es-zh', data: { maxLevel: 20, coins: 450 }, updatedAt: newer }],
-    });
-    const esZh2 = after2.find((r) => r.pairKey === 'es-zh');
-    expect((esZh2?.data as { maxLevel: number }).maxLevel).toBe(20);
-    expect(new Date(esZh2!.updatedAt).getTime()).toBe(newer.getTime());
+  it('rechaza payloads de progreso inválidos (SEC-003)', async () => {
+    const { token } = await appRouter.createCaller(ctx()).auth.login({ email: EMAIL, password: PASSWORD });
+    const authed = appRouter.createCaller(ctx(token));
+
+    // Cadena abusivamente larga → BAD_REQUEST de negocio.
+    await expect(
+      authed.sync.push({ items: [{ pairKey: 'es-zh', data: { blob: 'x'.repeat(5000) } }] }),
+    ).rejects.toThrow(/inválido/i);
+
+    // Número no finito → rechazado.
+    await expect(
+      authed.sync.push({ items: [{ pairKey: 'es-zh', data: { coins: Infinity } }] }),
+    ).rejects.toThrow(/inválido/i);
+
+    // Referencia circular → rechazado.
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    await expect(
+      authed.sync.push({ items: [{ pairKey: 'es-zh', data: circular }] }),
+    ).rejects.toThrow(/inválido/i);
   });
 
   it('sync exige autenticación', async () => {

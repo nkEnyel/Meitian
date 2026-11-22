@@ -39,7 +39,8 @@ export function usePerkText() {
       case 'vidas_extra': return t('pet.perk.vidas_extra', { n: v });
       case 'economia_perlas': return t('pet.perk.economia_perlas', { n: Math.round(v * 100) });
       case 'booster_periodico': {
-        const b = p.perk.booster === 'random' ? '🎁' : t(`booster.${p.perk.booster}`);
+        // PET-002/003: el regalo ya no es aleatorio — siempre el booster físico del perk.
+        const b = t(`booster.${p.perk.booster}`);
         return t('pet.perk.booster_periodico', { n: v, b });
       }
       case 'repaso_diario': return t('pet.perk.repaso_diario', { n: v });

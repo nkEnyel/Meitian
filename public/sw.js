@@ -1,44 +1,80 @@
-/* LinguaMatch Service Worker: HTML network-first, assets cache-first, activación inmediata. */
-const CACHE = 'linguamatch-v1';
+/// <reference lib="webworker" />
+/* eslint-disable no-restricted-globals */
 
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'])));
+/**
+ * MEITIAN Service Worker (SEC-005)
+ *
+ * Cambio respecto a la versión anterior ("LinguaMatch"): el app shell se
+ * precachea en la instalación y la navegación usa cache-first con fallback a
+ * /index.html. Antes el HTML iba network-first y nunca se cacheaba → una
+ * recarga sin conexión mostraba una pantalla vacía.
+ */
+
+const CACHE = "meitian-v1";
+const SHELL = ["/", "/index.html", "/manifest.webmanifest"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      // Limpia cachés de versiones anteriores (incluido el antiguo "linguamatch").
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
 
-  // HTML / navegación: network-first (cada versión publicada debe verse al instante)
-  if (e.request.mode === 'navigate' || e.request.destination === 'document') {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => res)
-        .catch(() => caches.match(e.request)),
+  // Solo GET, mismo origen.
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Navegación (HTML): cache-first con fallback al shell precacheado.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((resp) => {
+          const copy = resp.clone();
+          caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          return resp;
+        })
+        .catch(async () => {
+          const cached = await caches.match("/index.html");
+          return cached || caches.match("/");
+        }),
     );
     return;
   }
 
-  // Assets con hash, imágenes e iconos: cache-first
-  e.respondWith(
-    caches.match(e.request).then((hit) => {
-      if (hit) return hit;
-      return fetch(e.request).then((res) => {
-        if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/images/') || url.pathname.startsWith('/icons/'))) {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      });
-    }),
-  );
+  // Estáticos (JS/CSS/fuentes/imágenes): cache-first + refresco en segundo
+  // plano (stale-while-revalidate).
+  if (/\.(js|css|png|jpg|jpeg|webp|svg|woff2?|mp3)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const network = fetch(request)
+          .then((resp) => {
+            if (resp.ok) {
+              const copy = resp.clone();
+              caches.open(CACHE).then((c) => c.put(request, copy));
+            }
+            return resp;
+          })
+          .catch(() => cached);
+        return cached || network;
+      }),
+    );
+  }
 });
+
+// El service worker se registra así mismo; en producción el shell queda
+// disponible offline desde el primer uso.

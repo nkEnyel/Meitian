@@ -16,7 +16,9 @@ const canvasBg = (page: Page) =>
     return el ? getComputedStyle(el).backgroundImage : '(sin .bg-candy-sky)';
   });
 
-const NAV_IDX = { minigames: 0, shop: 1, map: 2, album: 3, library: 4 } as const;
+// Navegación por nombre accesible (robusta ante nuevas pestañas, p. ej. Ranking AC-03)
+const navTo = (page: Page, name: string | RegExp) =>
+  page.locator('nav').getByRole('button', { name }).click();
 
 test.describe('TC-FIX-002 · el tema se aplica en todas las ventanas (BUG-02)', () => {
   test.setTimeout(90_000);
@@ -38,25 +40,24 @@ test.describe('TC-FIX-002 · el tema se aplica en todas las ventanas (BUG-02)', 
     expect(await canvasBg(page)).toContain('bg-playa');
 
     // Recorrido SIN recargar: cada pantalla debe pintar el tema en la 1ª visita
-    const nav = page.locator('nav button');
-    await nav.nth(NAV_IDX.map).click();
+    await navTo(page, 'Inicio');
     await page.waitForTimeout(300);
     expect(await canvasBg(page), 'mapa con tema residual').toContain('bg-playa');
 
-    await nav.nth(NAV_IDX.album).click();
+    await navTo(page, 'Álbum');
     await page.waitForTimeout(300);
     expect(await canvasBg(page), 'álbum con tema residual').toContain('bg-playa');
 
-    await nav.nth(NAV_IDX.library).click();
+    await navTo(page, 'Biblioteca');
     await page.waitForTimeout(300);
     expect(await canvasBg(page), 'biblioteca con tema residual').toContain('bg-playa');
 
-    await nav.nth(NAV_IDX.minigames).click();
+    await navTo(page, 'Minijuegos');
     await page.waitForTimeout(300);
     expect(await canvasBg(page), 'minijuegos con tema residual').toContain('bg-playa');
 
     // Tablero (nivel 1) también respeta el tema
-    await nav.nth(NAV_IDX.map).click();
+    await navTo(page, 'Inicio');
     await page.getByRole('button', { name: 'Nivel 1', exact: true }).click();
     await page.getByRole('button', { name: '¡Jugar!' }).click();
     await page.locator('.grid').first().getByRole('button').first().waitFor();

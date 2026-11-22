@@ -35,9 +35,11 @@ test.describe('Aislamiento de progreso por combinación de idiomas', () => {
     await dialog.getByRole('button', { name: /Deutsch → English/ }).click();
     await dialog.getByRole('button', { name: /cerrar|schließen/i }).click();
 
-    // 3. El nuevo par arranca ESTRICTAMENTE desde cero (UI en alemán)
+    // 3. El nuevo par arranca ESTRICTAMENTE desde cero (UI en alemán).
+    //    Nivel/estrellas/palabras son por par; las perlas NO: desde v1.5.1
+    //    son un monedero global de cuenta (mismo saldo en todos los pares).
     await expect(page.getByText(/Level 1 · A1/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /perlen/i })).toContainText('120');
+    await expect(page.getByRole('button', { name: /perlen/i })).toContainText('320');
 
     // 4. Aislamiento estricto en el almacenamiento: estrellas y palabras en cero
     const saves = await page.evaluate(

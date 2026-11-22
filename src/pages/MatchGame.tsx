@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Timer, Footprints, Lightbulb, Hammer, Star, Gift, Gamepad2, Volume2, Play, Check, Swords, Crown, Shield, Eye, Lock } from 'lucide-react';
+import { ArrowLeft, Timer, Footprints, Lightbulb, Hammer, Star, Gift, Gamepad2, Volume2, Play, Check, Swords, Crown, Shield, Eye, Lock, Target, CalendarDays } from 'lucide-react';
 import Pearl from '../components/Pearl';
 import ThemeIcon from '../components/ThemeIcon';
 import { hskOfLevel, ALBUM_ITEMS, BOOSTER_UNLOCK } from '../game/levels';
+import { cleanObjectivePrize } from '../game/objective';
+import { rustClass, rustLevel } from '../game/rusted';
+import { normalizeWeeklyEvent, WEEKLY_GOAL } from '../game/events';
 import { adaptiveLevelConfig, antiFrustrationAction, shouldGrantFreeBooster, ADAPTIVE } from '../game/adaptive';
 import { BOND, bondTier } from '../game/pets';
 import { PetAvatar } from '../components/PetCompanion';
@@ -50,7 +53,7 @@ const REVIVE_MOVES_BONUS = 6;     // jugadas extra al revivir en modo movimiento
 type TacticalItem = keyof typeof TACTICAL_PRICE;
 
 export default function MatchGame({ level, onExit }: { level: number; onExit: (won: boolean) => void }) {
-  const { state, completeLevel, addToLibrary, useBooster, spendHeart, addBooster, addCoins, addHearts, spendCoins, registerError, registerCorrect, recordLevelResult, registerFirstTry, markBossSeen, addBond } = useGame();
+  const { state, completeLevel, addToLibrary, useBooster, spendHeart, addBooster, addCoins, addHearts, spendCoins, registerError, registerCorrect, registerWeeklyMatches, recordLevelResult, registerFirstTry, markBossSeen, addBond } = useGame();
   const { lang, t } = useI18n();
   const ads = useAds();
   // Repaso inteligente: errores acumulados + palabras complicadas tienen prioridad en el tablero
@@ -148,6 +151,17 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
   // velocidad relativa, persistencia si reintenta un nivel fallado antes)
   const statsRef = useRef({ attempts: 0, hits: 0, failedWords: new Set<string>(), boosters: false });
   const retriedRef = useRef((state.adaptive.failsOnLevel[level] ?? 0) > 0);
+  // Objetivo con premio: nivel superado SIN boosters = perlas extra.
+  // cleanLevelsRef lee el estado limpio ANTES de esta victoria (1ª vez = premio grande).
+  const cleanLevelsRef = useRef(state.cleanLevels);
+  cleanLevelsRef.current = state.cleanLevels;
+  const [objectiveLost, setObjectiveLost] = useState(false);
+  const [weeklyPrize, setWeeklyPrize] = useState(0);
+  const [objectivePrize, setObjectivePrize] = useState(0);
+  const objectiveShown = cleanObjectivePrize(cfg.pairs, !state.cleanLevels[level]);
+  // Reto semanal vigente (rotación determinista por semana ISO)
+  const weekly = normalizeWeeklyEvent(state.weeklyEvent);
+  const weeklyDone = weekly.count >= WEEKLY_GOAL;
   // §8.5: booster anti-frustración regalado en esta sesión de derrota
   const [freeBooster, setFreeBooster] = useState<string | null>(null);
   const [suggestReview, setSuggestReview] = useState(false);
@@ -201,7 +215,17 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
     // Álbum de Acuarelas: una ilustración nueva cada 25 niveles superados
     const albumId = ALBUM_ITEMS.find((a) => a.unlockAt === level)?.id;
     if (albumId) setNewAlbum(albumId);
-    completeLevel(level, stars, coins, albumId);
+    completeLevel(level, stars, coins, albumId, { boostersUsed: statsRef.current.boosters });
+    // Objetivo con premio: victoria limpia → perlas extra (el premio grande solo
+    // la primera vez que el nivel se supera limpio; rejuegos = premio fijo).
+    if (!statsRef.current.boosters) {
+      const prize = cleanObjectivePrize(cfg.pairs, !cleanLevelsRef.current[level]);
+      addCoins(prize);
+      setObjectivePrize(prize);
+      track('objective_claimed', { level, prize, first: !cleanLevelsRef.current[level] });
+    } else {
+      setObjectivePrize(0);
+    }
     // Parte IV §6: ronda perfecta (sin fallos) = +10 de vínculo con la mascota
     if (statsRef.current.failedWords.size === 0) addBond(BOND.PERFECT_RUN);
     recordLevelResult({
@@ -214,7 +238,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
     track('level_win', { level, stars, secs: playSeconds(), boss: cfg.boss ?? undefined, errors: statsRef.current.failedWords.size, boosters: statsRef.current.boosters });
     sfx.win();
     setPhase('win');
-  }, [cfg, movesLeft, timeLeft, level, completeLevel, recordLevelResult, addBond]);
+  }, [cfg, movesLeft, timeLeft, level, completeLevel, recordLevelResult, addBond, addCoins]);
 
   const doLose = useCallback(() => {
     if (!heartSpent.current) { spendHeart(); heartSpent.current = true; }
@@ -419,6 +443,13 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
       if (tutorial === 1 && tutStep === 1) setTutStep(2);
       setBursts((b) => ({ ...b, [hanziKey]: (b[hanziKey] ?? 0) + 1, [esKey]: (b[esKey] ?? 0) + 1 }));
       addToLibrary([tile.wordId]);
+      // Reto semanal: suma si la palabra es del tema de la semana
+      const wPrize = registerWeeklyMatches([tile.wordId]);
+      if (wPrize > 0) {
+        addCoins(wPrize);
+        setWeeklyPrize(wPrize);
+        sfx.coin();
+      }
       // TC-FIX-001: el resaltado de la pista se apaga cuando el par se completa
       setHintKeys((ks) => ks.filter((k) => !k.startsWith(`${tile.wordId}-`)));
       setTiles((ts) => {
@@ -448,6 +479,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
   // habilidad) y emite evento de tasa de uso.
   const markBooster = (type: string, origin: string) => {
     statsRef.current.boosters = true;
+    setObjectiveLost(true); // el Objetivo con premio se pierde en caliente (HUD)
     track('booster_used', { type, level, origin });
   };
 
@@ -525,6 +557,33 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
             </span>
           </div>
         </div>
+
+        {/* Objetivo con premio: visible en caliente; se pierde al usar un booster */}
+        <div data-testid="objective-hud"
+          className={`card-float mt-2 flex items-center gap-2 px-3 py-1.5 transition-opacity ${objectiveLost ? 'opacity-50' : ''}`}>
+          <Target className={`w-4 h-4 shrink-0 ${objectiveLost ? 'text-candy-choco/40' : 'text-candy-pink'}`} />
+          <span className={`font-display font-bold text-xs ${objectiveLost ? 'text-candy-choco/45 line-through' : 'text-candy-choco/75'}`}>
+            {objectiveLost ? t('match.objective.lost') : t('match.objective.hud')}
+          </span>
+          {!objectiveLost && (
+            <span className="ml-auto flex items-center gap-1 font-display font-extrabold text-xs text-candy-gold">
+              <Pearl className="w-3.5 h-3.5" /> +{objectiveShown}
+            </span>
+          )}
+        </div>
+
+        {/* Reto semanal: progreso del tema de la semana */}
+        <div data-testid="weekly-hud"
+          className={`card-float mt-2 flex items-center gap-2 px-3 py-1.5 ${weeklyDone ? 'opacity-70' : ''}`}>
+          <CalendarDays className={`w-4 h-4 shrink-0 ${weeklyDone ? 'text-candy-mintdark' : 'text-candy-blueberry'}`} />
+          <span className={`font-display font-bold text-xs ${weeklyDone ? 'text-candy-mintdark' : 'text-candy-choco/75'}`}>
+            {t(`event.topic.${weekly.topic}`)}
+          </span>
+          <span className="ml-auto flex items-center gap-1 font-display font-extrabold text-xs text-candy-blueberry tabular-nums">
+            {weeklyDone ? <Check className="w-3.5 h-3.5" /> : null}
+            {weekly.count}/{WEEKLY_GOAL}
+          </span>
+        </div>
       </div>
 
       {/* Tablero */}
@@ -537,25 +596,34 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
             const w = wordOf(tile);
             const isSel = selected === tile.key;
             const covered = cfg.hiddenMeanings && tile.kind === 'es' && !tile.trap && !revealed.includes(tile.key);
+            // Fichas oxidadas: palabra con fallos pendientes en el Repaso (SRS visible)
+            const rust = rustLevel(tile.wordId, state.errors);
             return (
               <button
                 key={tile.key}
                 onClick={() => tapTile(tile.key)}
                 disabled={tile.matched}
                 aria-label={covered ? '?' : tile.kind === 'hanzi' ? wTarget(w, target) : wMeaning(w, lang)}
+                data-testid={rust > 0 ? `tile-rust-${rust}` : undefined}
                 className={`relative aspect-[3/4] rounded-2xl font-bold transition-all duration-200 ${
                   tile.matched
                     ? 'scale-0 opacity-0 pointer-events-none'
                     : isSel
                       ? 'scale-105 ring-4 ring-candy-gold bg-gradient-to-b from-candy-gold to-candy-orange text-white tile-3d match-tile match-tile-sel'
                       : tile.kind === 'hanzi'
-                        ? 'bg-white tile-3d match-tile cursor-pointer active:scale-95'
-                        : `bg-gradient-to-b ${NATIVE_TILE} tile-3d match-tile match-tile-native cursor-pointer active:scale-95`
+                        ? `bg-white tile-3d match-tile cursor-pointer active:scale-95 ${rustClass(rust)}`
+                        : `bg-gradient-to-b ${NATIVE_TILE} tile-3d match-tile match-tile-native cursor-pointer active:scale-95 ${rustClass(rust)}`
                 } outline-none ${shakeKeys.includes(tile.key) ? 'anim-shake' : ''} ${hintKeys.includes(tile.key) ? 'anim-hint' : ''} ${
                   hammerArmed && !tile.matched ? 'ring-2 ring-candy-pink/60 cursor-crosshair' : ''
                 } ${tile.trap && tactical.includes('shield') ? 'ring-2 ring-rose-400/80' : ''}`}
               >
                 <Particles burstKey={bursts[tile.key] ?? 0} />
+                {/* Óxido SRS: veladura marrón que crece con los fallos
+                    pendientes; capa hija para no pelear con el fondo del tema */}
+                {rust > 0 && !tile.matched && !isSel && (
+                  <span aria-hidden
+                    className={`rust-overlay rust-${rust} absolute inset-0 rounded-2xl pointer-events-none z-[5]`} />
+                )}
                 {/* TC-FIX-001: anillo de pista como capa hija (sobrevive a
                     animaciones/overlays y repinta fiable en WebView) */}
                 {hintKeys.includes(tile.key) && !tile.matched && (
@@ -741,6 +809,20 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
             <p className="flex items-center gap-2 font-semibold text-candy-choco/75 text-sm bg-emerald-50 rounded-xl px-3 py-2.5">
               <Volume2 className="w-4 h-4 text-candy-mint" /> {t('match.introAudio')}
             </p>
+            <p className="flex items-center gap-2 font-semibold text-amber-800 text-sm bg-amber-50 rounded-xl px-3 py-2.5" data-testid="objective-intro">
+              <Target className="w-4 h-4 text-candy-pink shrink-0" />
+              <span className="flex-1">{t('match.objective.intro')}</span>
+              <span className="flex items-center gap-1 font-display font-extrabold text-candy-gold">
+                <Pearl className="w-4 h-4" /> +{objectiveShown}
+              </span>
+            </p>
+            <p className="flex items-center gap-2 font-semibold text-indigo-800 text-sm bg-indigo-50 rounded-xl px-3 py-2.5" data-testid="weekly-intro">
+              <CalendarDays className="w-4 h-4 text-candy-blueberry shrink-0" />
+              <span className="flex-1">{t('event.intro', { topic: t(`event.topic.${weekly.topic}`), goal: WEEKLY_GOAL })}</span>
+              <span className="flex items-center gap-1 font-display font-extrabold text-candy-blueberry tabular-nums">
+                {weekly.count}/{WEEKLY_GOAL}
+              </span>
+            </p>
           </div>
           {/* Tienda de Boosters Tácticos: solo antes de un Hard Stage, pagando con perlas */}
           {cfg.boss && (
@@ -820,6 +902,20 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
             <Pearl className="w-5 h-5" />
             {t('match.winCoins', { n: doubled ? coinsWon * 2 : coinsWon })}
           </p>
+          {objectivePrize > 0 && (
+            <p data-testid="objective-won"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-50 border-2 border-amber-200 px-4 py-1.5 font-display font-extrabold text-sm text-amber-700">
+              <Target className="w-4 h-4 text-candy-pink" />
+              {t('match.objective.won', { n: objectivePrize })}
+            </p>
+          )}
+          {weeklyPrize > 0 && (
+            <p data-testid="weekly-won"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-indigo-50 border-2 border-indigo-200 px-4 py-1.5 font-display font-extrabold text-sm text-indigo-700">
+              <CalendarDays className="w-4 h-4 text-candy-blueberry" />
+              {t('event.won', { n: weeklyPrize })}
+            </p>
+          )}
           {newAlbum && (
             <div className="mt-3 bg-slate-50 rounded-2xl p-3 flex items-center gap-3">
               <Gift className="w-6 h-6 text-candy-gold shrink-0" />

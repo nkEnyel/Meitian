@@ -17,6 +17,8 @@ export function baseProgress(overrides: Record<string, unknown> = {}) {
     coins: 120,
     stars: {},
     maxLevel: 1,
+    cleanLevels: {} as Record<number, true>,
+    mastered: [] as string[],
     boosters: { fan: 2, hint: 3, hammer: 1 },
     library: [] as string[],
     album: [] as string[],

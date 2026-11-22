@@ -1,13 +1,16 @@
 import { useI18n } from '../i18n';
 import { useGame } from '../lib/store';
+import { RANKING_ENABLED } from '../lib/features';
 import ThemeIcon from './ThemeIcon';
 
-export type Tab = 'minigames' | 'shop' | 'map' | 'album' | 'library';
+export type Tab = 'minigames' | 'shop' | 'map' | 'album' | 'library' | 'ranking';
 
 const TABS: { id: Tab; key: string; icon: string }[] = [
   { id: 'minigames', key: 'nav.minigames', icon: 'nav-minigames' },
   { id: 'shop', key: 'nav.shop', icon: 'nav-shop' },
   { id: 'map', key: 'nav.home', icon: 'nav-map' },
+  // AC-03: scoreboard global por idioma (activación controlada por feature flag)
+  ...(RANKING_ENABLED ? [{ id: 'ranking' as Tab, key: 'nav.ranking', icon: 'nav-ranking' }] : []),
   { id: 'album', key: 'nav.album', icon: 'nav-album' },
   { id: 'library', key: 'nav.library', icon: 'nav-library' },
 ];

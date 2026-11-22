@@ -30,6 +30,11 @@ import type { GhostAttemptRow } from "@db/schema";
 /**
  * Router de retos por enlace. Público a propósito: el invitado juega sin
  * cuenta (identificado por installId); si hay sesión Bearer se enlaza userId.
+ *
+ * SEC-004 (auditoría v1.1): el intento del invitado ya no declara solo un
+ * resultado — debe adjuntar su timeline de parejas resueltas, validado con la
+ * MISMA función que la grabación del retador. Un cliente que manda
+ * `pairs`/`won` inventados sin cronología coherente es rechazado.
  */
 
 const langCode = z.string().trim().min(2).max(8);
@@ -51,12 +56,14 @@ const createInput = z.object({
   installId: z.string().trim().min(8).max(40),
 });
 
+/** SEC-004: el intento lleva timeline, igual que la creación del reto. */
 const attemptInput = z.object({
   code: z.string().trim().min(4).max(10),
   name: z.string().trim().min(1).max(GHOST_NAME_MAX),
   pairs: z.number().int().min(0).max(GHOST_MAX_PAIRS),
   won: z.boolean(),
   durationMs: z.number().int().min(500).max(GHOST_MAX_DURATION_MS),
+  timeline: z.array(timelineEntry).max(GHOST_MAX_TIMELINE),
   installId: z.string().trim().min(8).max(40),
 });
 
@@ -76,10 +83,10 @@ function newCode(): string {
   return out;
 }
 
-/** Coherencia anti-trampa básica de la grabación del retador. */
-function validTimeline(timeline: GhostTimelineEntry[], creatorPairs: number, pairs: number): boolean {
-  if (creatorPairs > pairs) return false;
-  if (creatorPairs === 0) return timeline.length === 0;
+/** Coherencia anti-trampa de una cronología de parejas resueltas. */
+function validTimeline(timeline: GhostTimelineEntry[], donePairs: number, pairs: number): boolean {
+  if (donePairs > pairs) return false;
+  if (donePairs === 0) return timeline.length === 0;
   if (timeline.length === 0) return false;
   let prevMs = -1;
   let prevPairs = 0;
@@ -88,7 +95,7 @@ function validTimeline(timeline: GhostTimelineEntry[], creatorPairs: number, pai
     prevMs = ms;
     prevPairs = p;
   }
-  return prevPairs === creatorPairs;
+  return prevPairs === donePairs;
 }
 
 function toPublic(run: GhostRunRow, attempts: GhostAttemptRow[]): GhostPublic {
@@ -175,12 +182,24 @@ export const ghostRouter = createRouter({
       return toPublic({ ...run, plays: run.plays + 1 }, attempts);
     }),
 
-  /** Registra el resultado del invitado y devuelve su puesto en el marcador. */
+  /**
+   * Registra el resultado del invitado y devuelve su puesto en el marcador.
+   * SEC-004: sin timeline coherente no hay intento — el resultado declarado se
+   * valida contra la cronología (monotónica, acotada, consistente con pairs).
+   */
   attempt: publicQuery.input(attemptInput).mutation(async ({ input, ctx }) => {
     const run = await findRunByCode(input.code.toUpperCase());
     if (!run || run.expiresAt.getTime() < Date.now()) notFound();
     if (input.pairs > run.pairs) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "parejas imposibles" });
+    }
+    // SEC-004: la cronología debe demostrar el resultado, no solo declararlo.
+    if (!validTimeline(input.timeline, input.pairs, run.pairs)) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "cronología de partida incoherente" });
+    }
+    if (input.won && input.pairs < run.creatorPairs) {
+      // Ganar explica superar (o igualar) la marca del retador.
+      throw new TRPCError({ code: "BAD_REQUEST", message: "resultado incoherente con el reto" });
     }
     const user = await optionalUser(ctx.req);
     await insertAttempt({

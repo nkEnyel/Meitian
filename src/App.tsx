@@ -25,8 +25,10 @@ import Shop from './pages/Shop';
 import Album from './pages/Album';
 import Library from './pages/Library';
 import GhostDuel from './pages/GhostDuel';
+import Ranking from './pages/Ranking';
 import PrivacyPolicy, { isPrivacyPath } from './pages/PrivacyPolicy';
 import { applyTheme } from './themes/themes';
+import { RANKING_ENABLED } from './lib/features';
 
 /** Código de reto por enlace: /reto/CODIGO (o ?reto=CODIGO en previews sin SPA fallback). */
 function ghostCodeFromLocation(): string | null {
@@ -195,6 +197,7 @@ function Shell() {
             {tab === 'shop' && <Shop />}
             {tab === 'album' && <Album />}
             {tab === 'library' && <Library />}
+            {tab === 'ranking' && RANKING_ENABLED && <Ranking />}
           </main>
           {/* Parte IV: compañero mascota presente en lobby/mapa (badge de regalo/repaso) */}
           <PetCompanion />

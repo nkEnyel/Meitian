@@ -275,7 +275,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
   /* ---------- intro ---------- */
   if (phase === 'intro') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <div className="flex items-center justify-center gap-4">
             <span className="w-14 h-14 rounded-full bg-gradient-to-br from-candy-blueberry to-blue-600 flex items-center justify-center font-display font-extrabold text-white text-xl ring-4 ring-white shadow-lg">
@@ -304,7 +304,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
   /* ---------- resultado ---------- */
   if (phase === 'end') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -355,7 +355,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
 
   /* ---------- tablero ---------- */
   return (
-    <div className="min-h-dvh bg-candy-sky flex flex-col">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col">
       <div className="mx-auto w-full max-w-md px-3 pt-3">
         <div className="card-float flex items-center gap-2 px-3 py-2">
           <button onClick={onExit} aria-label={t('common.back')}

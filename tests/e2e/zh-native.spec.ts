@@ -77,9 +77,10 @@ test.describe('Chino como lengua materna (zh→X)', () => {
     await dialog.getByRole('button', { name: /中文 → English/ }).click();
     await dialog.getByRole('button', { name: '关闭' }).click();
 
-    // El nuevo par arranca ESTRICTAMENTE desde cero (UI sigue en chino)
+    // El nuevo par arranca ESTRICTAMENTE desde cero (UI sigue en chino).
+    // Nivel/estrellas/palabras son por par; las perlas son globales (v1.5.1).
     await expect(page.getByText(/第1关 · A1/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /珍珠/ })).toContainText('120');
+    await expect(page.getByRole('button', { name: /珍珠/ })).toContainText('300');
 
     // Aislamiento estricto en localStorage
     const saves = await page.evaluate(

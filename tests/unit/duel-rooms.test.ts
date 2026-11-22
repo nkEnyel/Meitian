@@ -101,3 +101,84 @@ describe('Salas de Duelo Online', () => {
     expect(again.t).toBe('created');
   });
 });
+
+describe('revancha (rematch)', () => {
+  it('exige que la sala haya terminado', () => {
+    const rm = new RoomManager(seed());
+    const created = rm.create(host, 5)[0].msg;
+    if (created.t !== 'created') throw new Error('no code');
+    rm.join(guest, created.code);
+    const out = rm.rematch(host.id);
+    expect(out[0].msg).toMatchObject({ t: 'error', code: 'not_finished' });
+  });
+
+  it('con un voto avisa al rival; con dos reinicia con nueva seed y marcadores a cero', () => {
+    const rm = new RoomManager(seed());
+    const created = rm.create(host, 5)[0].msg;
+    if (created.t !== 'created') throw new Error('no code');
+    rm.join(guest, created.code);
+    rm.progress(guest.id, DUEL_PAIRS);
+    const first = rm.rematch(host.id);
+    expect(msgsFor(first, guest.id)[0]).toMatchObject({ t: 'rematchOffer' });
+    expect(msgsFor(first, host.id)).toHaveLength(0);
+    const dup = rm.rematch(host.id);
+    expect(msgsFor(dup, guest.id)).toHaveLength(0);
+    const second = rm.rematch(guest.id);
+    const startHost = msgsFor(second, host.id)[0];
+    const startGuest = msgsFor(second, guest.id)[0];
+    expect(startHost.t).toBe('start');
+    expect(startGuest.t).toBe('start');
+    if (startHost.t === 'start' && startGuest.t === 'start') {
+      expect(startHost.seed).toBe(startGuest.seed);
+      expect(startHost.seed).not.toBe(0);
+    }
+    // La sala sigue viva: nueva partida jugable tras la revancha.
+    const endOut = rm.progress(host.id, DUEL_PAIRS);
+    expect(endOut.some((o) => o.msg.t === 'end')).toBe(true);
+  });
+
+  it('abandonar tras terminar destruye la sala y avisa al rival', () => {
+    const rm = new RoomManager(seed());
+    const created = rm.create(host, 5)[0].msg;
+    if (created.t !== 'created') throw new Error('no code');
+    rm.join(guest, created.code);
+    rm.progress(guest.id, DUEL_PAIRS);
+    const out = rm.leave(host.id);
+    expect(msgsFor(out, guest.id)[0]).toMatchObject({ t: 'rivalLeft' });
+    expect(rm.rematch(guest.id)[0].msg).toMatchObject({ t: 'error', code: 'not_in_room' });
+  });
+});
+
+describe('emparejamiento aleatorio (quickmatch)', () => {
+  it('el primero espera y el segundo empareja recibiendo ambos start', () => {
+    const rm = new RoomManager(seed());
+    const first = rm.quickmatch(host, 3);
+    expect(first[0].msg).toEqual({ t: 'queued' });
+    const second = rm.quickmatch(guest, 7);
+    const startHost = msgsFor(second, host.id)[0];
+    const startGuest = msgsFor(second, guest.id)[0];
+    expect(startHost.t).toBe('start');
+    expect(startGuest.t).toBe('start');
+    if (startHost.t === 'start' && startGuest.t === 'start') {
+      expect(startHost.level).toBe(3);
+      expect(startGuest.level).toBe(3);
+      expect(startHost.seed).toBe(startGuest.seed);
+    }
+    // La sala creada es real: el árbitro la gobierna.
+    expect(rm.rematch(host.id)[0].msg).toMatchObject({ t: 'error', code: 'not_finished' });
+  });
+
+  it('reenviar quickmatch mientras espera es idempotente', () => {
+    const rm = new RoomManager(seed());
+    expect(rm.quickmatch(host, 1)[0].msg).toEqual({ t: 'queued' });
+    expect(rm.quickmatch(host, 2)[0].msg).toEqual({ t: 'queued' });
+  });
+
+  it('abandonar estando en cola retira al jugador', () => {
+    const rm = new RoomManager(seed());
+    rm.quickmatch(host, 1);
+    expect(rm.leave(host.id)).toEqual([]);
+    const res = rm.quickmatch(guest, 1);
+    expect(res[0].msg).toEqual({ t: 'queued' });
+  });
+});

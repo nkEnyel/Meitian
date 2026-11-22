@@ -92,8 +92,8 @@ describe('Duelo del Elefante — salas quiz', () => {
       expect(toGuest.youWon).toBe(false);
       expect(toGuest.yourScore).toBe(0);
     }
-    // La sala se destruyó: seguir respondiendo da not_in_room
-    expect(rm.answer(host.id, 0, true, 1000)[0].msg).toMatchObject({ t: 'error', code: 'not_in_room' });
+    // La sala queda en estado finished (revancha): seguir respondiendo da not_playing
+    expect(rm.answer(host.id, 0, true, 1000)[0].msg).toMatchObject({ t: 'error', code: 'not_playing' });
   });
 
   it('empate exacto: draw=true para ambos', () => {

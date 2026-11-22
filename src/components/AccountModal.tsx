@@ -49,6 +49,18 @@ export default function AccountModal({ open, onClose }: { open: boolean; onClose
   const socialMut = trpc.auth.social.useMutation();
   const busy = loginMut.isPending || registerMut.isPending || socialMut.isPending;
 
+  // AC-03: privacidad del ranking global (año de nacimiento + ocultarse).
+  const privacyQ = trpc.leaderboard.getPrivacy.useQuery(undefined, {
+    enabled: !!auth && capable && open,
+  });
+  const setPrivacyMut = trpc.leaderboard.setPrivacy.useMutation({
+    onSuccess: () => void privacyQ.refetch(),
+  });
+  const savePrivacy = (input: { birthYear?: number; hideFromRanking?: boolean }) => {
+    setPrivacyMut.mutate(input, { onError: () => setError(t('account.error.generic')) });
+  };
+  const currentYear = new Date().getFullYear();
+
   // Login social: el botón oficial de Google se renderiza en este contenedor.
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const providers = capable && !auth ? availableProviders() : [];
@@ -238,6 +250,44 @@ export default function AccountModal({ open, onClose }: { open: boolean; onClose
               <RefreshCw className={`w-5 h-5 ${syncState === 'syncing' ? 'animate-spin' : ''}`} />
               {syncState === 'ok' ? t('account.synced') : syncState === 'error' ? t('account.syncError') : t('account.syncNow')}
             </button>
+            {/* AC-03: privacidad del ranking global */}
+            {capable && privacyQ.data && (
+              <section className="mt-3 rounded-2xl bg-slate-50 p-3.5 text-left" aria-label={t('account.rankSection')}>
+                <p className="font-display font-extrabold text-sm text-candy-choco">{t('account.rankSection')}</p>
+                <label className="mt-2.5 block">
+                  <span className="text-xs font-bold text-candy-choco/60">{t('account.birthYear')}</span>
+                  <select
+                    value={privacyQ.data.birthYear ?? ''}
+                    disabled={setPrivacyMut.isPending}
+                    onChange={(e) => {
+                      const y = Number(e.target.value);
+                      if (y) savePrivacy({ birthYear: y });
+                    }}
+                    className="mt-1 w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-candy-choco outline-none focus:border-candy-pink"
+                  >
+                    <option value="" disabled>{t('account.birthYearPh')}</option>
+                    {Array.from({ length: currentYear - 1900 + 1 }, (_, i) => currentYear - i).map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="mt-1 text-[11px] font-semibold text-candy-choco/45">{t('account.birthYearWhy')}</p>
+                {privacyQ.data.isMinor ? (
+                  <p className="mt-2 text-xs font-bold text-candy-choco/60">{t('ranking.minorHidden')}</p>
+                ) : (
+                  <label className="mt-2.5 flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-candy-choco/70">{t('account.hideRanking')}</span>
+                    <input
+                      type="checkbox"
+                      checked={privacyQ.data.hideFromRanking}
+                      disabled={setPrivacyMut.isPending}
+                      onChange={(e) => savePrivacy({ hideFromRanking: e.target.checked })}
+                      className="h-5 w-5 accent-candy-pink"
+                    />
+                  </label>
+                )}
+              </section>
+            )}
             <button onClick={logout}
               className="mt-2.5 w-full rounded-2xl py-3 font-display font-bold text-sm text-candy-pink bg-rose-50 cursor-pointer active:scale-95 transition-transform flex items-center justify-center gap-2">
               <LogOut className="w-4 h-4" /> {t('account.logout')}

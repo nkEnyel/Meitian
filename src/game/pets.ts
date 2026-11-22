@@ -3,7 +3,9 @@
 export type Rarity = 'comun' | 'rara' | 'epica';
 export type PerkType = 'vidas_recarga' | 'vidas_extra' | 'economia_perlas' | 'booster_periodico' | 'repaso_diario';
 export type BondTier = 0 | 1 | 2; // Conocidos / Amigos / Inseparables
-export type BoosterId = 'fan' | 'hint' | 'hammer'; // boosters de inventario (los regalos nunca dan objetos tácticos)
+export type BoosterId = 'fan' | 'hammer'; // PET-002/003 (auditoría v1.1): SOLO boosters físicos.
+// 'hint' queda EXCLUIDO: es un booster pedagógico y regalarlo periódicamente
+// violaría PET-003 (una mascota no puede dar pistas de conocimiento).
 
 export interface PetDef {
   id: string;
@@ -13,7 +15,7 @@ export interface PetDef {
     | { type: 'vidas_recarga'; pct: [number, number, number] }        // fracción de recarga por nivel de vínculo
     | { type: 'vidas_extra'; n: [number, number, number] }
     | { type: 'economia_perlas'; pct: [number, number, number] }      // multiplicador extra de perlas
-    | { type: 'booster_periodico'; hours: [number, number, number]; booster: BoosterId | 'random' }
+    | { type: 'booster_periodico'; hours: [number, number, number]; booster: BoosterId }
     | { type: 'repaso_diario'; words: [number, number, number] };
   avatarId?: string; // avatar legado que migra a esta mascota (§IV.8.4)
 }
@@ -30,7 +32,7 @@ export const PETS: PetDef[] = [
   { id: 'koi',      rarity: 'rara',  price: 900,  perk: { type: 'economia_perlas', pct: [0.10, 0.15, 0.20] }, avatarId: 'koi' },
   { id: 'fenix',    rarity: 'epica', price: 1400, perk: { type: 'vidas_extra', n: [1, 2, 2] } },
   { id: 'capibara', rarity: 'epica', price: 1400, perk: { type: 'economia_perlas', pct: [0.15, 0.20, 0.20] } },
-  { id: 'maneki',   rarity: 'epica', price: 1600, perk: { type: 'booster_periodico', hours: [20, 16, 12], booster: 'random' } },
+  { id: 'maneki',   rarity: 'epica', price: 1600, perk: { type: 'booster_periodico', hours: [20, 16, 12], booster: 'hammer' } },
 ];
 
 export const PETS_BY_ID: Record<string, PetDef> = Object.fromEntries(PETS.map(p => [p.id, p]));
@@ -155,11 +157,10 @@ export const giftTick = (pets: PetsState, nowServer: number): GiftTickResult | n
 export const giftNextAt = (tick: GiftTickResult, nowServer: number): number | null =>
   tick.stored >= CAPS.regalosAcumuladosMax ? null : tick.lastTick + tick.intervalMs;
 
-export const rollGiftBooster = (pet: PetDef, rng: () => number = Math.random): BoosterId => {
-  if (pet.perk.type !== 'booster_periodico') return 'fan';
-  if (pet.perk.booster !== 'random') return pet.perk.booster;
-  const all: BoosterId[] = ['fan', 'hint', 'hammer'];
-  return all[Math.floor(rng() * all.length)];
+export const rollGiftBooster = (pet: PetDef, _rng: () => number = Math.random): BoosterId => {
+  // PET-002/003: sin 'random' y sin 'hint' — el regalo es siempre un booster
+  // físico de la whitelist del perk de la mascota.
+  return pet.perk.type === 'booster_periodico' ? pet.perk.booster : 'fan';
 };
 
 // ---- repaso diario ----

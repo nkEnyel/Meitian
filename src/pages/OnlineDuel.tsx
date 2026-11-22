@@ -17,7 +17,7 @@ import { getAuth, onAuthChange } from '../lib/auth';
 import { onlineCapable } from '../lib/apiConfig';
 import type { ServerMsg } from '@contracts/duel';
 
-type Phase = 'lobby' | 'waiting' | 'play' | 'end';
+type Phase = 'lobby' | 'waiting' | 'queued' | 'play' | 'end';
 type Tile = { key: string; wordId: string; kind: 'target' | 'native'; matched: boolean };
 
 function shuffled<T>(arr: T[]): T[] {
@@ -70,6 +70,8 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   const [stars, setStars] = useState(0);
   const [coins, setCoins] = useState(0);
   const [log, setLog] = useState('');
+  const [rematchSent, setRematchSent] = useState(false);
+  const [rematchOffer, setRematchOffer] = useState(false);
 
   const sockRef = useRef<DuelSocket | null>(null);
   const phaseRef = useRef<Phase>(phase);
@@ -84,6 +86,9 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
         setCode(msg.code);
         setPhase('waiting');
         break;
+      case 'queued':
+        setPhase('queued');
+        break;
       case 'start': {
         const rng = mulberry32(msg.seed);
         const ws = duelWords(state.maxLevel, cfg.pairs, rng);
@@ -97,6 +102,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
         setRivalPairs(0);
         setCharge(0); chargeRef.current = 0;
         setFrozenKeys({}); setFogUntil(0); setSelected(null);
+        setRematchSent(false); setRematchOffer(false);
         track('duel_online_start');
         setPhase('play');
         sfx.win();
@@ -129,10 +135,17 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
       case 'end':
         finish(msg.youWon, DUEL_PAIRS_REF.current - msg.rivalPairs);
         break;
-      case 'rivalLeft':
+      case 'rematchOffer':
+        setRematchOffer(true);
+        sfx.select();
+        break;
+      case 'rivalLeft': {
+        // La sala se destruyó en el servidor: este socket ya no sirve.
+        const sock = sockRef.current; sockRef.current = null; sock?.close();
         if (phaseRef.current === 'play') finish(true, DUEL_PAIRS_REF.current - rivalPairsRef.current);
         else { setPhase('lobby'); setError(t('online.rivalLeft')); }
         break;
+      }
       case 'error':
         if (msg.code === 'room_not_found' || msg.code === 'room_full') {
           setError(t(`online.error.${msg.code}` as 'online.error.room_not_found'));
@@ -140,6 +153,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
         } else if (msg.code === 'charge_not_ready') {
           chargeRef.current = 0; setCharge(0); // el servidor es el árbitro
         } else {
+          setRematchSent(false); // p. ej. revancha rechazada: permite reintentar
           setError(t('online.error.generic'));
         }
         break;
@@ -162,10 +176,10 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
     track('duel_online_end', { won: iWon });
     if (iWon) sfx.win(); else sfx.lose();
     setPhase('end');
-    sockRef.current?.close();
+    // El socket permanece abierto: la sala sigue viva para la revancha.
   }, [addCoins, completeMinigame]);
 
-  const connect = async (action: 'create' | 'join') => {
+  const connect = async (action: 'create' | 'join' | 'quickmatch') => {
     setError('');
     const auth = getAuth();
     if (!auth) return;
@@ -175,10 +189,20 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
       await sock.connect(auth.token);
       sockRef.current = sock;
       if (action === 'create') sock.createRoom(state.maxLevel);
-      else sock.joinRoom(joinCode.trim().toUpperCase());
+      else if (action === 'join') sock.joinRoom(joinCode.trim().toUpperCase());
+      else { setPhase('queued'); sock.quickmatch(state.maxLevel); }
     } catch {
       setError(t('online.error.generic'));
     }
+  };
+
+  const cancelSearch = () => { sockRef.current?.close(); sockRef.current = null; setPhase('lobby'); };
+
+  const askRematch = () => {
+    if (rematchSent || !sockRef.current) return; // sin sala viva no hay revancha
+    sockRef.current.rematch();
+    setRematchSent(true);
+    track('duel_online_rematch');
   };
 
   // Limpieza al salir
@@ -239,10 +263,10 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   ];
   const fogActive = fogUntil > Date.now();
 
-  /* ---------- lobby / waiting ---------- */
-  if (phase === 'lobby' || phase === 'waiting') {
+  /* ---------- lobby / waiting / búsqueda ---------- */
+  if (phase === 'lobby' || phase === 'waiting' || phase === 'queued') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <div className="flex items-center justify-center gap-4">
             <span className="w-14 h-14 rounded-full bg-gradient-to-br from-candy-mint to-emerald-500 flex items-center justify-center ring-4 ring-white shadow-lg">
@@ -272,8 +296,12 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
           {capable && authed && phase === 'lobby' && (
             <>
               <p className="mt-3 text-sm font-semibold text-candy-choco/55">{t('online.cardDesc')}</p>
+              <button onClick={() => connect('quickmatch')} data-testid="online-quickmatch"
+                className="btn-candy mt-4 w-full rounded-2xl bg-gradient-to-b from-candy-pink to-rose-500 py-3.5 text-lg flex items-center justify-center gap-2">
+                <Shuffle className="w-5 h-5" /> {t('online.quickmatch')}
+              </button>
               <button onClick={() => connect('create')}
-                className="btn-candy mt-4 w-full rounded-2xl bg-gradient-to-b from-candy-mint to-emerald-500 py-3.5 text-lg flex items-center justify-center gap-2">
+                className="btn-candy mt-2.5 w-full rounded-2xl bg-gradient-to-b from-candy-mint to-emerald-500 py-3.5 text-lg flex items-center justify-center gap-2">
                 <Users className="w-5 h-5" /> {t('online.create')}
               </button>
               <div className="mt-4 flex gap-2">
@@ -304,6 +332,19 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
             </>
           )}
 
+          {capable && authed && phase === 'queued' && (
+            <>
+              <p className="mt-3 text-sm font-semibold text-candy-choco/55">{t('online.searching')}</p>
+              <div className="mt-4 flex justify-center">
+                <span className="w-10 h-10 rounded-full border-4 border-candy-pink/30 border-t-candy-pink animate-spin" />
+              </div>
+              <button onClick={cancelSearch} data-testid="online-cancel-search"
+                className="mt-4 w-full py-2 font-display font-bold text-sm text-candy-choco/50 cursor-pointer">
+                {t('online.cancel')}
+              </button>
+            </>
+          )}
+
           {(phase === 'lobby' || !authed || !capable) && (
             <button onClick={exit} className="mt-3 w-full py-2 font-display font-bold text-candy-choco/50 cursor-pointer">
               {t('common.back')}
@@ -318,7 +359,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   /* ---------- fin ---------- */
   if (phase === 'end') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -335,8 +376,23 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
             {t('duel.score', { a: myPairs, b: cfg.pairs, r: rivalPairs })}
           </p>
           <p className="mt-2 font-display font-extrabold text-candy-gold text-xl">{t('duel.reward', { n: coins })}</p>
+
+          {rematchOffer && !rematchSent && (
+            <p role="status" className="mt-3 font-display font-bold text-sm text-candy-pink anim-pop">
+              {t('online.rematchOffer')}
+            </p>
+          )}
+          <button onClick={askRematch} disabled={rematchSent} data-testid="online-rematch"
+            className={`btn-candy mt-4 w-full rounded-2xl py-3.5 text-lg flex items-center justify-center gap-2 disabled:opacity-60 ${
+              rematchOffer && !rematchSent
+                ? 'bg-gradient-to-b from-candy-pink to-rose-500'
+                : 'bg-gradient-to-b from-candy-mint to-emerald-500'
+            }`}>
+            <Swords className="w-5 h-5" />
+            {rematchSent ? t('online.rematchWait') : t('duel.rematch')}
+          </button>
           <button onClick={exit}
-            className="btn-candy mt-5 w-full rounded-2xl bg-gradient-to-b from-candy-blueberry to-blue-600 py-3.5 text-lg">
+            className="mt-2.5 w-full py-2 font-display font-bold text-sm text-candy-choco/50 cursor-pointer">
             {t('online.back')}
           </button>
         </div>
@@ -346,7 +402,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
 
   /* ---------- tablero ---------- */
   return (
-    <div className="min-h-dvh bg-candy-sky flex flex-col">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col">
       <div className="mx-auto w-full max-w-md px-3 pt-3">
         <div className="card-float flex items-center gap-2 px-3 py-2">
           <button onClick={exit} aria-label={t('common.back')}

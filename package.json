@@ -1,11 +1,11 @@
 {
   "name": "meitian",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.5.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && esbuild api/boot.ts --platform=node --bundle --format=esm --outdir=dist --banner:js=\"import { createRequire } from 'module';const require = createRequire(import.meta.url);\"",
+    "build": "vite build && esbuild api/boot.ts --platform=node --bundle --format=esm --outdir=dist --banner:js=\"import { createRequire } from 'module';const require = createRequire(import.meta.url);\" && cp -a dist/public/. dist/",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "backfill:leaderboard": "esbuild scripts/backfill-leaderboard.ts --platform=node --bundle --format=esm --outdir=.tmp --banner:js=\"import { createRequire } from 'module';const require = createRequire(import.meta.url);\" && node .tmp/backfill-leaderboard.js"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "2.0.78",

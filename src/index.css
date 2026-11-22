@@ -1080,6 +1080,21 @@
   .tone-3 { color: #30a46c; }
   .tone-4 { color: #3e63dd; }
   .tone-0 { color: #8b8b98; }
+  /* AC-05: en Cielo, TODO el texto funcional del tablero cumple AA,
+     incluidos pinyin, ficha seleccionada y etiquetas de boosters. */
+  html[data-theme="cielo"] .match-tile .tone-1 { color: #a83232; }
+  html[data-theme="cielo"] .match-tile .tone-2 { color: #a94d00; }
+  html[data-theme="cielo"] .match-tile .tone-3 { color: #16724a; }
+  html[data-theme="cielo"] .match-tile .tone-4 { color: #2f4ba8; }
+  html[data-theme="cielo"] .match-tile .tone-0 { color: #5c6370; }
+  html[data-theme="cielo"] .match-tile-sel,
+  html[data-theme="cielo"] .match-tile-sel .text-white,
+  html[data-theme="cielo"] .match-tile-sel .text-white\/80 {
+    color: rgb(30 41 74);
+  }
+  html[data-theme="cielo"] .card-float button > .text-candy-choco\/60 {
+    color: rgb(30 41 74 / 0.8);
+  }
   /* Neón: mismos tonos aclarados para contraste sobre panel oscuro */
   html[data-theme="neon"] .tone-1 { color: #ff6b72; }
   html[data-theme="neon"] .tone-2 { color: #ff9a4d; }
@@ -1167,4 +1182,255 @@
   .anim-pop, .anim-star { animation-duration: 0.01s; }
   .particle { animation-duration: 0.01s; }
   .acc-body { transition: none; }
+}
+
+/* =====================================================================
+   Fichas del tablero por tema (upgrade visual): hasta ahora solo Cielo
+   decoraba .match-tile; los 5 temas comprables cambiaban el fondo pero
+   dejaban las fichas blancas genéricas. Mismo patrón que Cielo:
+   tarjeta crema del tema + borde de acento + símbolo de esquina rotando
+   por posición + tonos de pinyin con contraste AA.
+   ===================================================================== */
+
+/* ---- Playa Tropical: arena, coral, turquesa ---- */
+html[data-theme="playa"] .match-tile:not(.match-tile-sel) {
+  background-color: rgb(255 243 218 / 0.97);
+  background-image: none;
+  border: 2px solid rgb(46 196 182 / 0.55);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(11 79 108 / 0.14);
+}
+html[data-theme="playa"] .match-tile-native:not(.match-tile-sel) {
+  background-color: rgb(224 247 244 / 0.97);
+}
+html[data-theme="playa"] .match-tile::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 13px; height: 13px;
+  background-size: contain; background-repeat: no-repeat; opacity: 0.55; pointer-events: none;
+}
+html[data-theme="playa"] .match-tile:nth-child(4n+1)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.4 6.2 6.6.4-5.1 4.2 1.7 6.4L12 15.6 6.4 19.2l1.7-6.4-5.1-4.2 6.6-.4z' fill='%23F9713F'/%3E%3C/svg%3E");
+}
+html[data-theme="playa"] .match-tile:nth-child(4n+2)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21c-4 0-7-2.5-7-6 0-4 3-11 7-11s7 7 7 11c0 3.5-3 6-7 6Z' fill='%232EC4B6'/%3E%3Cpath d='M12 6v13M8.5 9.5 12 13l3.5-3.5' stroke='%230B4F6C' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="playa"] .match-tile:nth-child(4n+3)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='%23FFD23F'/%3E%3Cg stroke='%23FFD23F' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2.5v3'/%3E%3Cpath d='M12 18.5v3'/%3E%3Cpath d='M2.5 12h3'/%3E%3Cpath d='M18.5 12h3'/%3E%3Cpath d='M5 5l2.1 2.1'/%3E%3Cpath d='M16.9 16.9L19 19'/%3E%3Cpath d='M19 5l-2.1 2.1'/%3E%3Cpath d='M7.1 16.9L5 19'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme="playa"] .match-tile:nth-child(4n+4)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%230B4F6C' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 15.5c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%230B4F6C' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+/* AA sobre ficha crema/arena */
+html[data-theme="playa"] .match-tile .tone-1 { color: #a83232; }
+html[data-theme="playa"] .match-tile .tone-2 { color: #a94d00; }
+html[data-theme="playa"] .match-tile .tone-3 { color: #16724a; }
+html[data-theme="playa"] .match-tile .tone-4 { color: #2f4ba8; }
+html[data-theme="playa"] .match-tile .tone-0 { color: #5c6370; }
+/* Seleccionada (dorado→amarillo sol): texto oscuro para AA */
+html[data-theme="playa"] .match-tile-sel,
+html[data-theme="playa"] .match-tile-sel .text-white,
+html[data-theme="playa"] .match-tile-sel .text-white\/80 {
+  color: rgb(11 79 108);
+}
+
+/* ---- Dolce Vita: mármol crema, oliva, terracota ---- */
+html[data-theme="dolce"] .match-tile:not(.match-tile-sel) {
+  background-color: rgb(251 243 228 / 0.97);
+  background-image: none;
+  border: 2px solid rgb(201 111 74 / 0.55);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(62 44 35 / 0.14);
+}
+html[data-theme="dolce"] .match-tile-native:not(.match-tile-sel) {
+  background-color: rgb(240 244 226 / 0.97);
+}
+html[data-theme="dolce"] .match-tile::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 13px; height: 13px;
+  background-size: contain; background-repeat: no-repeat; opacity: 0.55; pointer-events: none;
+}
+html[data-theme="dolce"] .match-tile:nth-child(4n+1)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 20 4c0 10-6 16-16 16Z' fill='%236B8E23'/%3E%3Cpath d='M6.5 17.5C10 12 14 8.5 18 6' stroke='%23526B1B' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="dolce"] .match-tile:nth-child(4n+2)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='13' r='8' fill='%23C0392B'/%3E%3Cpath d='M12 5c-1-2 1-3 2-3M9 6.5C10 5 14 5 15 6.5' stroke='%236B8E23' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="dolce"] .match-tile:nth-child(4n+3)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23C96F4A'%3E%3Ccircle cx='12' cy='5.5' r='3.4'/%3E%3Ccircle cx='18.2' cy='10.5' r='3.4'/%3E%3Ccircle cx='15.9' cy='17.8' r='3.4'/%3E%3Ccircle cx='8.1' cy='17.8' r='3.4'/%3E%3Ccircle cx='5.8' cy='10.5' r='3.4'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='3' fill='%236B8E23'/%3E%3C/svg%3E");
+}
+html[data-theme="dolce"] .match-tile:nth-child(4n+4)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%237A4B2E'%3E%3Ccircle cx='9' cy='8' r='2.6'/%3E%3Ccircle cx='15' cy='8' r='2.6'/%3E%3Ccircle cx='6.5' cy='13' r='2.6'/%3E%3Ccircle cx='12' cy='13' r='2.6'/%3E%3Ccircle cx='17.5' cy='13' r='2.6'/%3E%3Ccircle cx='9' cy='18' r='2.6'/%3E%3Ccircle cx='15' cy='18' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme="dolce"] .match-tile .tone-1 { color: #a83232; }
+html[data-theme="dolce"] .match-tile .tone-2 { color: #a94d00; }
+html[data-theme="dolce"] .match-tile .tone-3 { color: #16724a; }
+html[data-theme="dolce"] .match-tile .tone-4 { color: #2f4ba8; }
+html[data-theme="dolce"] .match-tile .tone-0 { color: #5c6370; }
+
+/* ---- Jardín Sakura: papel washi, bermellón torii, matcha ---- */
+html[data-theme="sakura"] .match-tile:not(.match-tile-sel) {
+  background-color: rgb(255 246 232 / 0.97);
+  background-image: none;
+  border: 2px solid rgb(214 69 80 / 0.5);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(43 35 32 / 0.14);
+}
+html[data-theme="sakura"] .match-tile-native:not(.match-tile-sel) {
+  background-color: rgb(253 232 236 / 0.97);
+}
+html[data-theme="sakura"] .match-tile::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 13px; height: 13px;
+  background-size: contain; background-repeat: no-repeat; opacity: 0.55; pointer-events: none;
+}
+html[data-theme="sakura"] .match-tile:nth-child(4n+1)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23FFB7C5'%3E%3Ccircle cx='12' cy='5.5' r='3.4'/%3E%3Ccircle cx='18.2' cy='10.5' r='3.4'/%3E%3Ccircle cx='15.9' cy='17.8' r='3.4'/%3E%3Ccircle cx='8.1' cy='17.8' r='3.4'/%3E%3Ccircle cx='5.8' cy='10.5' r='3.4'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='3' fill='%23D64550'/%3E%3C/svg%3E");
+}
+html[data-theme="sakura"] .match-tile:nth-child(4n+2)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23D64550' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 5h16'/%3E%3Cpath d='M6 9h12'/%3E%3Cpath d='M7 9v11'/%3E%3Cpath d='M17 9v11'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme="sakura"] .match-tile:nth-child(4n+3)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 20 4c0 10-6 16-16 16Z' fill='%2386A878'/%3E%3Cpath d='M6.5 17.5C10 12 14 8.5 18 6' stroke='%235A8058' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="sakura"] .match-tile:nth-child(4n+4)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23D4AF37' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23D4AF37'/%3E%3C/svg%3E");
+}
+html[data-theme="sakura"] .match-tile .tone-1 { color: #a83232; }
+html[data-theme="sakura"] .match-tile .tone-2 { color: #a94d00; }
+html[data-theme="sakura"] .match-tile .tone-3 { color: #16724a; }
+html[data-theme="sakura"] .match-tile .tone-4 { color: #2f4ba8; }
+html[data-theme="sakura"] .match-tile .tone-0 { color: #5c6370; }
+/* Seleccionada (dorado→rosa amanecer): texto tinta para AA */
+html[data-theme="sakura"] .match-tile-sel,
+html[data-theme="sakura"] .match-tile-sel .text-white,
+html[data-theme="sakura"] .match-tile-sel .text-white\/80 {
+  color: rgb(43 35 32);
+}
+
+/* ---- Reino Caramelo: glaseado, rosa golosina, limón ---- */
+html[data-theme="caramelo"] .match-tile:not(.match-tile-sel) {
+  background-color: rgb(255 240 246 / 0.97);
+  background-image: none;
+  border: 2px solid rgb(255 79 163 / 0.5);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(91 58 41 / 0.14);
+}
+html[data-theme="caramelo"] .match-tile-native:not(.match-tile-sel) {
+  background-color: rgb(243 232 255 / 0.97);
+}
+html[data-theme="caramelo"] .match-tile::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 13px; height: 13px;
+  background-size: contain; background-repeat: no-repeat; opacity: 0.55; pointer-events: none;
+}
+html[data-theme="caramelo"] .match-tile:nth-child(4n+1)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='%23FF4FA3'/%3E%3Cpath d='M12 4a8 8 0 0 1 8 8A6 6 0 0 1 14 18a4 4 0 0 1-4-4 3 3 0 0 1 3-3' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="caramelo"] .match-tile:nth-child(4n+2)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7-4.5-7-9.5A3.5 3.5 0 0 1 12 8a3.5 3.5 0 0 1 7 2.5C19 15.5 12 20 12 20Z' fill='%23FF4FA3'/%3E%3C/svg%3E");
+}
+html[data-theme="caramelo"] .match-tile:nth-child(4n+3)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.4 6.2 6.6.4-5.1 4.2 1.7 6.4L12 15.6 6.4 19.2l1.7-6.4-5.1-4.2 6.6-.4z' fill='%23B57BFF'/%3E%3C/svg%3E");
+}
+html[data-theme="caramelo"] .match-tile:nth-child(4n+4)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='6' fill='%23FFD93D'/%3E%3Cpath d='M12 15v7' stroke='%235B3A29' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="caramelo"] .match-tile .tone-1 { color: #a83232; }
+html[data-theme="caramelo"] .match-tile .tone-2 { color: #a94d00; }
+html[data-theme="caramelo"] .match-tile .tone-3 { color: #16724a; }
+html[data-theme="caramelo"] .match-tile .tone-4 { color: #2f4ba8; }
+html[data-theme="caramelo"] .match-tile .tone-0 { color: #5c6370; }
+/* Seleccionada (rosa→limón, ambos claros): texto chocolate para AA */
+html[data-theme="caramelo"] .match-tile-sel,
+html[data-theme="caramelo"] .match-tile-sel .text-white,
+html[data-theme="caramelo"] .match-tile-sel .text-white\/80 {
+  color: rgb(91 58 41);
+}
+
+/* ---- Siete Mares (OSCURO): madera verdoso-marino, dorado tesoro ---- */
+html[data-theme="mares"] .match-tile:not(.match-tile-sel) {
+  background-color: rgb(23 67 92 / 0.97);
+  background-image: none;
+  border: 2px solid rgb(232 185 62 / 0.55);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.08), 0 4px 10px rgb(0 0 0 / 0.35);
+}
+html[data-theme="mares"] .match-tile-native:not(.match-tile-sel) {
+  background-color: rgb(16 50 70 / 0.97);
+}
+html[data-theme="mares"] .match-tile::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 13px; height: 13px;
+  background-size: contain; background-repeat: no-repeat; opacity: 0.6; pointer-events: none;
+}
+html[data-theme="mares"] .match-tile:nth-child(4n+1)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23E8B93E' stroke-width='2' fill='none' stroke-linecap='round'%3E%3Ccircle cx='12' cy='5' r='2.2'/%3E%3Cpath d='M12 7v11'/%3E%3Cpath d='M5 12c0 5 3 8 7 8s7-3 7-8'/%3E%3Cpath d='M5 12H3m18 0h-2'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme="mares"] .match-tile:nth-child(4n+2)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.4 6.2 6.6.4-5.1 4.2 1.7 6.4L12 15.6 6.4 19.2l1.7-6.4-5.1-4.2 6.6-.4z' fill='%233EC1C8'/%3E%3C/svg%3E");
+}
+html[data-theme="mares"] .match-tile:nth-child(4n+3)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21c-4 0-7-2.5-7-6 0-4 3-11 7-11s7 7 7 11c0 3.5-3 6-7 6Z' fill='%23E8B93E'/%3E%3Cpath d='M12 6v13M8.5 9.5 12 13l3.5-3.5' stroke='%23103246' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-theme="mares"] .match-tile:nth-child(4n+4)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%233EC1C8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 15.5c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3 2.5-3 5-3' stroke='%233EC1C8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+/* Tonos aclarados para AA sobre ficha oscura (mismo criterio que Neón) */
+html[data-theme="mares"] .match-tile .tone-1 { color: #ff9aa0; }
+html[data-theme="mares"] .match-tile .tone-2 { color: #ffb27a; }
+html[data-theme="mares"] .match-tile .tone-3 { color: #7fe0b0; }
+html[data-theme="mares"] .match-tile .tone-4 { color: #a5bdff; }
+html[data-theme="mares"] .match-tile .tone-0 { color: #c9ced6; }
+/* Seleccionada (dorado tesoro): texto marino oscuro para AA */
+html[data-theme="mares"] .match-tile-sel,
+html[data-theme="mares"] .match-tile-sel .text-white,
+html[data-theme="mares"] .match-tile-sel .text-white\/80 {
+  color: rgb(10 37 64);
+}
+
+/* ================= Fichas oxidadas (SRS visible) =================
+   Palabra con fallos pendientes de redimir en la Biblioteca de Repaso.
+   Capa .rust-overlay (hija) para no pelear con el fondo de cada tema;
+   .match-tile.match-tile-rusted (0,2,0) va tras los bloques de tema para
+   ganar el empate de especificidad en borde/sombra. */
+.match-tile.match-tile-rusted {
+  border-color: #a0501e;
+  box-shadow:
+    inset 0 0 0 1px rgba(140, 59, 18, 0.35),
+    inset 0 -8px 14px rgba(140, 59, 18, 0.28),
+    inset 0 3px 6px rgba(120, 53, 15, 0.18);
+}
+/* Veladura base: manchas cálidas translúcidas legibles sobre tema claro
+   y sobre el tema oscuro Mares */
+.rust-overlay {
+  background:
+    radial-gradient(circle at 16% 18%, rgba(140, 59, 18, 0.42) 0 7%, transparent 8%),
+    radial-gradient(circle at 78% 14%, rgba(167, 80, 30, 0.36) 0 5%, transparent 6%),
+    radial-gradient(circle at 68% 78%, rgba(140, 59, 18, 0.40) 0 8%, transparent 9%),
+    linear-gradient(160deg, rgba(183, 65, 14, 0.14), rgba(120, 53, 15, 0.22));
+}
+/* 2 fallos pendientes: más cobertura y goteo de corrosión inferior */
+.rust-overlay.rust-2 {
+  background:
+    radial-gradient(circle at 16% 18%, rgba(140, 59, 18, 0.5) 0 9%, transparent 10%),
+    radial-gradient(circle at 78% 14%, rgba(167, 80, 30, 0.44) 0 7%, transparent 8%),
+    radial-gradient(circle at 68% 78%, rgba(140, 59, 18, 0.48) 0 10%, transparent 11%),
+    radial-gradient(circle at 28% 84%, rgba(167, 80, 30, 0.4) 0 6%, transparent 7%),
+    radial-gradient(circle at 88% 52%, rgba(120, 53, 15, 0.38) 0 5%, transparent 6%),
+    linear-gradient(160deg, rgba(183, 65, 14, 0.2), rgba(120, 53, 15, 0.3)),
+    linear-gradient(to top, rgba(120, 53, 15, 0.34), transparent 38%);
+}
+/* 3 fallos pendientes: corrosión pesada en bordes + centro veteado */
+.rust-overlay.rust-3 {
+  background:
+    radial-gradient(circle at 14% 16%, rgba(120, 53, 15, 0.58) 0 11%, transparent 12%),
+    radial-gradient(circle at 80% 12%, rgba(140, 59, 18, 0.52) 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 80%, rgba(120, 53, 15, 0.56) 0 12%, transparent 13%),
+    radial-gradient(circle at 26% 86%, rgba(140, 59, 18, 0.48) 0 8%, transparent 9%),
+    radial-gradient(circle at 88% 50%, rgba(120, 53, 15, 0.46) 0 7%, transparent 8%),
+    radial-gradient(circle at 46% 40%, rgba(167, 80, 30, 0.3) 0 9%, transparent 10%),
+    radial-gradient(circle at 56% 60%, rgba(140, 59, 18, 0.28) 0 8%, transparent 9%),
+    linear-gradient(160deg, rgba(183, 65, 14, 0.26), rgba(120, 53, 15, 0.38)),
+    linear-gradient(to top, rgba(120, 53, 15, 0.42), transparent 46%),
+    linear-gradient(to bottom, rgba(120, 53, 15, 0.3), transparent 30%);
+}
+.match-tile.match-tile-rusted.rust-2 {
+  border-color: #8c3b12;
+}
+.match-tile.match-tile-rusted.rust-3 {
+  border-color: #78350f;
+  box-shadow:
+    inset 0 0 0 2px rgba(120, 53, 15, 0.5),
+    inset 0 -10px 18px rgba(120, 53, 15, 0.4),
+    inset 0 4px 8px rgba(120, 53, 15, 0.28);
 }

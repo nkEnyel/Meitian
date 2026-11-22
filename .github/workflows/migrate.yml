@@ -1,0 +1,28 @@
+name: Migración de base de datos (manual)
+
+# Se ejecuta SOLO a mano (Actions → este workflow → Run workflow) cuando un
+# despliegue trae una migración nueva en db/migrations/. Aplica las
+# migraciones pendientes contra la base de datos de producción usando las
+# variables del servicio "app" (railway run las inyecta sin mostrar valores).
+
+on:
+  workflow_dispatch:
+
+concurrency: railway-production
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # 5.2.0 fijada: la 5.3.0 rompió la autenticación con project token en CI
+      - run: npm install -g @railway/cli@5.2.0
+      - name: Aplicar migraciones pendientes (drizzle-kit migrate)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway run --service app -- npm run db:migrate

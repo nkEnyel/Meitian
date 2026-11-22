@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, CloudOff, Check, Swords, Volume2, Share2, LogIn, Users, Zap,
+  ArrowLeft, CloudOff, Check, Swords, Volume2, Share2, LogIn, Users, Zap, Shuffle,
 } from 'lucide-react';
 import Elephant from '../components/Elephant';
 import Pearl from '../components/Pearl';
@@ -21,7 +21,7 @@ import {
   type ServerMsg,
 } from '@contracts/duel';
 
-type Phase = 'lobby' | 'waiting' | 'play' | 'waitingEnd' | 'end';
+type Phase = 'lobby' | 'waiting' | 'queued' | 'play' | 'waitingEnd' | 'end';
 const FALLBACK_HINT_MS = 20_000; // a los 20s sin rival, ofrecer jugar contra la IA
 
 /**
@@ -59,6 +59,8 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
   const [rivalQ, setRivalQ] = useState(0);
   const [result, setResult] = useState<{ won: boolean; draw: boolean; mine: number; theirs: number } | null>(null);
   const [showFallback, setShowFallback] = useState(false);
+  const [rematchSent, setRematchSent] = useState(false);
+  const [rematchOffer, setRematchOffer] = useState(false);
 
   const sockRef = useRef<DuelSocket | null>(null);
   const phaseRef = useRef<Phase>(phase);
@@ -76,7 +78,7 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
     track('quiz_end', { won, draw, score: mine, rival: theirs });
     if (won) sfx.win(); else if (draw) sfx.match(); else sfx.lose();
     setPhase('end');
-    sockRef.current?.close();
+    // El socket permanece abierto: la sala sigue viva para la revancha.
   }, [addCoins]);
 
   /* ---------- mensajes del servidor ---------- */
@@ -86,10 +88,14 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
         setCode(msg.code);
         setPhase('waiting');
         break;
+      case 'queued':
+        setPhase('queued');
+        break;
       case 'start': {
         setQuestions(generateQuiz(msg.seed, msg.level));
         setRivalName(msg.rival.name);
         setQIndex(0); setPicked(null); setMyScore(0); setRivalScore(0); setRivalQ(0);
+        setRematchSent(false); setRematchOffer(false);
         scoreRef.current = 0;
         track('quiz_start', { level: msg.level });
         sfx.win();
@@ -105,20 +111,28 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
       case 'quizEnd':
         finish(msg.youWon, msg.draw, msg.yourScore, msg.rivalScore);
         break;
-      case 'rivalLeft':
+      case 'rematchOffer':
+        setRematchOffer(true);
+        sfx.select();
+        break;
+      case 'rivalLeft': {
+        // La sala se destruyó en el servidor: este socket ya no sirve.
+        const sock = sockRef.current; sockRef.current = null; sock?.close();
         // En el quiz, si el rival se va a mitad, la victoria es para quien se queda
         if (phaseRef.current === 'play' || phaseRef.current === 'waitingEnd') {
           finish(true, false, scoreRef.current, rivalScore);
-        } else if (phaseRef.current !== 'end') {
+        } else {
           setPhase('lobby');
           setError(t('online.rivalLeft'));
         }
         break;
+      }
       case 'error':
         if (msg.code === 'room_not_found' || msg.code === 'room_full') {
           setError(t(`online.error.${msg.code}` as 'online.error.room_not_found'));
           setPhase('lobby');
         } else if (msg.code !== 'bad_answer') { // bad_answer: el servidor ignoró un doble envío, sin drama
+          setRematchSent(false); // p. ej. revancha rechazada: permite reintentar
           setError(t('online.error.generic'));
         }
         break;
@@ -126,7 +140,7 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finish, rivalScore, t]);
 
-  const connect = async (action: 'create' | 'join') => {
+  const connect = async (action: 'create' | 'join' | 'quickmatch') => {
     setError('');
     const auth = getAuth();
     if (!auth) return;
@@ -136,10 +150,20 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
       await sock.connect(auth.token);
       sockRef.current = sock;
       if (action === 'create') sock.createRoom(state.maxLevel, 'quiz');
-      else sock.joinRoom(joinCode.trim().toUpperCase());
+      else if (action === 'join') sock.joinRoom(joinCode.trim().toUpperCase());
+      else { setPhase('queued'); sock.quickmatch(state.maxLevel, 'quiz'); }
     } catch {
       setError(t('online.error.generic'));
     }
+  };
+
+  const cancelSearch = () => { sockRef.current?.close(); sockRef.current = null; setPhase('lobby'); };
+
+  const askRematch = () => {
+    if (rematchSent || !sockRef.current) return; // sin sala viva no hay revancha
+    sockRef.current.rematch();
+    setRematchSent(true);
+    track('quiz_rematch');
   };
 
   // Limpieza al salir
@@ -201,10 +225,10 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
     setTimeout(() => setCopied(false), 1500);
   };
 
-  /* ---------- lobby / waiting ---------- */
-  if (phase === 'lobby' || phase === 'waiting') {
+  /* ---------- lobby / waiting / búsqueda ---------- */
+  if (phase === 'lobby' || phase === 'waiting' || phase === 'queued') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <div className="flex items-center justify-center gap-4">
             <span className="w-14 h-14 rounded-full bg-gradient-to-br from-candy-gold to-candy-orange flex items-center justify-center ring-4 ring-white shadow-lg">
@@ -236,8 +260,12 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
           {capable && authed && phase === 'lobby' && (
             <>
               <p className="mt-3 text-sm font-semibold text-candy-choco/55">{t('quiz.cardDesc')}</p>
+              <button onClick={() => connect('quickmatch')} data-testid="quiz-quickmatch"
+                className="btn-candy mt-4 w-full rounded-2xl bg-gradient-to-b from-candy-pink to-rose-500 py-3.5 text-lg flex items-center justify-center gap-2">
+                <Shuffle className="w-5 h-5" /> {t('online.quickmatch')}
+              </button>
               <button onClick={() => connect('create')}
-                className="btn-candy mt-4 w-full rounded-2xl bg-gradient-to-b from-candy-mint to-emerald-500 py-3.5 text-lg flex items-center justify-center gap-2">
+                className="btn-candy mt-2.5 w-full rounded-2xl bg-gradient-to-b from-candy-mint to-emerald-500 py-3.5 text-lg flex items-center justify-center gap-2">
                 <Users className="w-5 h-5" /> {t('online.create')}
               </button>
               <div className="mt-4 flex gap-2">
@@ -280,6 +308,19 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
             </>
           )}
 
+          {capable && authed && phase === 'queued' && (
+            <>
+              <p className="mt-3 text-sm font-semibold text-candy-choco/55">{t('online.searching')}</p>
+              <div className="mt-4 flex justify-center">
+                <span className="w-10 h-10 rounded-full border-4 border-candy-pink/30 border-t-candy-pink animate-spin" />
+              </div>
+              <button onClick={cancelSearch} data-testid="quiz-cancel-search"
+                className="mt-4 w-full py-2 font-display font-bold text-sm text-candy-choco/50 cursor-pointer">
+                {t('online.cancel')}
+              </button>
+            </>
+          )}
+
           {(phase === 'lobby' || !authed || !capable) && (
             <button onClick={exit} className="mt-3 w-full py-2 font-display font-bold text-candy-choco/50 cursor-pointer">
               {t('common.back')}
@@ -295,7 +336,7 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
   if (phase === 'end' && result) {
     const reward = result.draw ? QUIZ_REWARD_DRAW : result.won ? QUIZ_REWARD_WIN : QUIZ_REWARD_LOSE;
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -308,8 +349,23 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
           <p className="mt-2 font-display font-extrabold text-candy-gold text-xl flex items-center justify-center gap-1.5">
             <Pearl className="w-5 h-5" /> {t('duel.reward', { n: reward })}
           </p>
+
+          {rematchOffer && !rematchSent && (
+            <p role="status" className="mt-3 font-display font-bold text-sm text-candy-pink anim-pop">
+              {t('online.rematchOffer')}
+            </p>
+          )}
+          <button onClick={askRematch} disabled={rematchSent} data-testid="quiz-rematch"
+            className={`btn-candy mt-4 w-full rounded-2xl py-3.5 text-lg flex items-center justify-center gap-2 disabled:opacity-60 ${
+              rematchOffer && !rematchSent
+                ? 'bg-gradient-to-b from-candy-pink to-rose-500'
+                : 'bg-gradient-to-b from-candy-mint to-emerald-500'
+            }`}>
+            <Swords className="w-5 h-5" />
+            {rematchSent ? t('online.rematchWait') : t('duel.rematch')}
+          </button>
           <button onClick={exit}
-            className="btn-candy mt-5 w-full rounded-2xl bg-gradient-to-b from-candy-blueberry to-blue-600 py-3.5 text-lg">
+            className="mt-2.5 w-full py-2 font-display font-bold text-sm text-candy-choco/50 cursor-pointer">
             {t('online.back')}
           </button>
         </div>
@@ -320,7 +376,7 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
   /* ---------- esperando al rival (ya respondí las 5) ---------- */
   if (phase === 'waitingEnd') {
     return (
-      <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={72} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-2xl text-candy-choco">{t('quiz.waitingRival')}</h2>
@@ -341,7 +397,7 @@ export default function QuizDuel({ onExit, onFallback }: { onExit: () => void; o
   const timeRatio = timeLeft / QUIZ_ANSWER_MS;
 
   return (
-    <div className="min-h-dvh bg-candy-sky flex flex-col">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col">
       <div className="mx-auto w-full max-w-md px-3 pt-3 flex-1 flex flex-col">
         {/* HUD */}
         <div className="card-float flex items-center gap-2 px-3 py-2">

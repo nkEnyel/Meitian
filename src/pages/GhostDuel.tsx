@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Home, Swords, Trophy, Users, Zap } from 'lucide-react';
+import { Home, RotateCcw, Swords, Trophy, Users, Zap } from 'lucide-react';
 import { useGame } from '../lib/store';
 import { wMeaning, wTarget, type Word } from '../data/vocabulary';
 import { useI18n, targetCode, type Lang } from '../i18n';
@@ -105,6 +105,8 @@ export default function GhostDuel({ code }: { code: string }) {
           won: iWon,
           durationMs,
           installId: installId(),
+          // SEC-004: la cronología demuestra el resultado; el servidor la valida.
+          timeline: timelineRef.current,
         })
         .then((r) => setRank({ rank: r.rank, count: r.attemptCount }))
         .catch(() => { /* sin conexión: el marcador no es crítico */ });
@@ -288,8 +290,12 @@ export default function GhostDuel({ code }: { code: string }) {
               <Trophy className="w-4 h-4" /> {t('ghost.rank', { rank: rank.rank, count: rank.count })}
             </p>
           )}
+          <button onClick={accept} data-testid="ghost-play-again"
+            className="btn-candy mt-5 w-full rounded-2xl bg-gradient-to-b from-candy-mint to-emerald-500 py-3.5 text-lg flex items-center justify-center gap-2">
+            <RotateCcw className="w-5 h-5" /> {t('ghost.playAgain')}
+          </button>
           <button onClick={() => setShareOpen(true)}
-            className="btn-candy mt-5 w-full rounded-2xl bg-gradient-to-b from-candy-pink to-candy-pinkdark py-3.5 text-lg flex items-center justify-center gap-2">
+            className="btn-candy mt-3 w-full rounded-2xl bg-gradient-to-b from-candy-pink to-candy-pinkdark py-3.5 text-lg flex items-center justify-center gap-2">
             <Swords className="w-5 h-5" /> {t('ghost.chain')}
           </button>
           <button onClick={goHome}

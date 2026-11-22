@@ -39,20 +39,24 @@ export type ClientMsg =
   | { t: 'hello'; token: string }
   | { t: 'create'; level: number; mode?: DuelMode } // sin mode = 'race' (compatible)
   | { t: 'join'; code: string }
+  | { t: 'quickmatch'; level: number; mode?: DuelMode } // buscar rival al azar (misma modalidad)
   | { t: 'progress'; pairs: number }
   | { t: 'sabotage'; kind: SabotageKind }
   | { t: 'answer'; q: number; ok: boolean; ms: number } // quiz: respuesta en orden
+  | { t: 'rematch' } // revancha en la MISMA sala (ambos deben pedirla)
   | { t: 'leave' };
 
 export type ServerMsg =
   | { t: 'hello'; userId: number; name: string }
   | { t: 'created'; code: string }
+  | { t: 'queued' } // en cola de emparejamiento aleatorio
   | { t: 'start'; seed: number; level: number; rival: { name: string }; mode?: DuelMode }
   | { t: 'rival'; pairs: number }
   | { t: 'sabotage'; kind: SabotageKind }
   | { t: 'end'; youWon: boolean; yourPairs: number; rivalPairs: number }
   | { t: 'quizRival'; q: number; score: number } // quiz: progreso del rival
   | { t: 'quizEnd'; youWon: boolean; draw: boolean; yourScore: number; rivalScore: number }
+  | { t: 'rematchOffer' } // tu rival quiere revancha (acepta enviando 'rematch')
   | { t: 'rivalLeft' }
   | { t: 'error'; code: DuelErrorCode };
 
@@ -64,6 +68,7 @@ export type DuelErrorCode =
   | 'already_in_room'
   | 'not_in_room'
   | 'not_playing'
+  | 'not_finished'
   | 'charge_not_ready'
   | 'bad_sabotage'
   | 'bad_answer';

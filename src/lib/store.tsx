@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { markDirty, onProgressApplied } from './sync';
+import { walletOverlay, setWalletCoins } from './wallet';
 import { track } from './analytics';
 import { auditLog } from './auditLog';
 import { THEME_BY_ID, THEME_DEFAULT, isLegacyTheme } from '../themes/themes';
@@ -9,6 +10,7 @@ import {
   applyWordFail, applyWordFirstTry,
   type AdaptiveState, type LevelRecord,
 } from '../game/adaptive';
+import { applyWeeklyMatch, type WeeklyEventState } from '../game/events';
 import {
   defaultPetsState, migrateAvatarsToPets, petHeartsBonus, petRegenFactor, petCoinsFactor,
   giftTick, rollGiftBooster, bondTier, addBondTo, BOND, PETS_BY_ID,
@@ -40,6 +42,8 @@ export interface GameState {
   coins: number;            // Perlas de Sabiduría
   stars: Record<number, number>;   // nivel del mapa → 1-3 estrellas
   maxLevel: number;                // nivel más alto DESBLOQUEADO (1 = solo el primero)
+  cleanLevels: Record<number, true>; // AC-03: niveles completados SIN boosters (base del ranking)
+  mastered: string[];              // AC-03: palabras dominadas que salieron del Libro de Repaso
   boosters: { fan: number; hint: number; hammer: number };
   library: string[];               // ids de palabras en orden de descubrimiento
   album: string[];                 // ids de ilustraciones desbloqueadas
@@ -63,6 +67,7 @@ export interface GameState {
   adaptive: AdaptiveState;     // §8.1 perfil de habilidad del par activo (ventana móvil)
   wordDiff: Record<string, number>; // §8.2 dificultad_palabra (Elo) por id de palabra
   pets: PetsState;             // Parte IV: mascotas (catálogo, vínculo, regalos, repaso)
+  weeklyEvent: WeeklyEventState | null; // Reto semanal temático (null = aún sin inicializar)
 }
 
 const SESSION_KEY = 'meitian-session';           // cuenta: perfil, pares, premium, tester
@@ -79,6 +84,8 @@ const DEFAULT_STATE: GameState = {
   coins: 120,
   stars: {},
   maxLevel: 1,
+  cleanLevels: {},
+  mastered: [],
   boosters: { fan: 2, hint: 3, hammer: 1 },
   library: [],
   album: [],
@@ -102,6 +109,7 @@ const DEFAULT_STATE: GameState = {
   adaptive: defaultAdaptiveState(),
   wordDiff: {},
   pets: defaultPetsState(),
+  weeklyEvent: null,
 };
 
 /** Ciclo de 7 días del Calendario de Recompensas Diarias. */
@@ -144,9 +152,23 @@ function loadSession(): SessionData {
 function loadProgress(native: string, target: string): GameState {
   try {
     const raw = localStorage.getItem(pairKey(native, target));
-    const parsed = { ...DEFAULT_STATE, ...(raw ? JSON.parse(raw) : {}) } as GameState;
+    const rawData = raw ? JSON.parse(raw) : {};
+    const parsed = { ...DEFAULT_STATE, ...rawData } as GameState;
+    // AC-03: guardados anteriores no registraban niveles limpios. Migración:
+    // se asumen limpios los niveles con estrellas ya obtenidas (limitación
+    // documentada — imposible saber a posteriori si se usaron boosters).
+    if (rawData.cleanLevels === undefined && rawData.stars) {
+      parsed.cleanLevels = Object.fromEntries(
+        Object.keys(rawData.stars as Record<string, number>)
+          .filter((k) => Number(k) > 0 && rawData.stars[k] > 0)
+          .map((k) => [k, true]),
+      );
+    }
     // Parte IV §8.4: migración retroactiva avatar → mascota
     parsed.pets = migrateAvatarsToPets(parsed, parsed.pets);
+    // Perlas globales (cuenta): el saldo es UNO para todos los pares; el
+    // monedero es la fuente de verdad y migra desde el primer par cargado.
+    parsed.coins = walletOverlay(rawData.coins);
     const { hearts, ts } = regenHearts(parsed.hearts, parsed.lastHeartTs, effectiveMaxHearts(parsed.pets), effectiveRegenMs(parsed.pets));
     parsed.hearts = hearts;
     parsed.lastHeartTs = ts;
@@ -221,7 +243,7 @@ interface Store {
   addHearts: (n: number) => void;
   addCoins: (n: number) => void;
   spendCoins: (n: number) => boolean;
-  completeLevel: (level: number, stars: number, coinReward: number, albumId?: string) => void;
+  completeLevel: (level: number, stars: number, coinReward: number, albumId?: string, opts?: { boostersUsed?: boolean }) => void;
   addToLibrary: (ids: string[]) => void;
   useBooster: (k: 'fan' | 'hint' | 'hammer') => boolean;
   addBooster: (k: 'fan' | 'hint' | 'hammer', n: number) => void;
@@ -251,6 +273,8 @@ interface Store {
   registerError: (wordId: string) => void;
   registerCorrect: (wordId: string) => void;
   toggleTricky: (wordId: string) => void;
+  /** Eventos semanales: registra palabras emparejadas; devuelve el premio en perlas si completa el reto (0 si no). */
+  registerWeeklyMatches: (wordIds: string[]) => number;
   /* ---- Dificultad Adaptativa (GDD §8) ---- */
   /** §8.1: registra el resultado de un intento y recalcula nivel_habilidad/escalón. */
   recordLevelResult: (rec: LevelRecord) => void;
@@ -298,6 +322,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { profile, pairs, noAds, tester, ...progress } = state;
     localStorage.setItem(SESSION_KEY, JSON.stringify({ profile, pairs, noAds, tester }));
+    // Perlas globales: cualquier cambio de saldo actualiza el monedero de
+    // cuenta, compartido por todos los pares.
+    setWalletCoins(state.coins);
     if (profile) {
       localStorage.setItem(pairKey(profile.nativeLang, profile.targetLang), JSON.stringify(progress));
       // Marca el par para sincronizar solo cuando cambia algo significativo
@@ -370,7 +397,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
-  const completeLevel = useCallback((level: number, stars: number, coinReward: number, albumId?: string) => {
+  const completeLevel = useCallback((level: number, stars: number, coinReward: number, albumId?: string, opts?: { boostersUsed?: boolean }) => {
     bondUpRef.current = null;
     setState((s) => {
       // Parte IV: economia_perlas de la mascota equipada + vínculo por nivel superado
@@ -379,6 +406,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         ...s,
         stars: { ...s.stars, [level]: Math.max(s.stars[level] ?? 0, stars) },
         maxLevel: Math.max(s.maxLevel, level + 1),
+        // AC-03: solo las completadas SIN boosters alimentan el ranking; una
+        // completada limpia posterior no se invalida por rejugar con boosters.
+        cleanLevels: opts?.boostersUsed ? s.cleanLevels : { ...s.cleanLevels, [level]: true },
         coins: s.coins + coins,
         levelsWon: s.levelsWon + 1,
         album: albumId && !s.album.includes(albumId) ? [...s.album, albumId] : s.album,
@@ -574,12 +604,26 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const cur = s.errors[wordId] ?? 0;
       if (cur <= 0) return s;
       const { errors, mastered: done } = applyCorrect(s.errors, wordId);
+      // AC-03: la palabra dominada alimenta el ranking (una sola vez).
+      const masteredList = done && !s.mastered.includes(wordId) ? [...s.mastered, wordId] : s.mastered;
       if (done && !s.noAds && !s.tester && s.hearts < effectiveMaxHearts(s.pets)) {
-        return { ...s, errors, hearts: s.hearts + 1, lastHeartTs: Date.now() };
+        return { ...s, errors, mastered: masteredList, hearts: s.hearts + 1, lastHeartTs: Date.now() };
       }
-      return { ...s, errors };
+      return { ...s, errors, mastered: masteredList };
     });
     if (mastered) track('review_mastered', { wordId });
+  }, []);
+
+  // Eventos semanales: suma las palabras del tema de la semana y devuelve el
+  // premio si este registro completa el reto (el llamador hace addCoins).
+  const registerWeeklyMatches = useCallback((wordIds: string[]): number => {
+    const { next, prize } = applyWeeklyMatch(stateRef.current.weeklyEvent, wordIds);
+    setState((s) => {
+      const r = applyWeeklyMatch(s.weeklyEvent, wordIds);
+      return { ...s, weeklyEvent: r.next };
+    });
+    if (prize > 0) track('weekly_event_claimed', { topic: next.topic, weekId: next.weekId, prize });
+    return prize;
   }, []);
 
   const toggleTricky = useCallback((wordId: string) =>
@@ -697,10 +741,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       // Maestría real: cada palabra del quiz redime un fallo del Libro de Repaso
       let errors = s.errors;
-      for (const id of s.pets.repaso.wordIds) errors = applyCorrect(errors, id).errors;
+      const masteredNow: string[] = [];
+      for (const id of s.pets.repaso.wordIds) {
+        const r = applyCorrect(errors, id);
+        errors = r.errors;
+        if (r.mastered) masteredNow.push(id);
+      }
+      // AC-03: las palabras dominadas en el repaso de la mascota también cuentan.
+      const mastered = masteredNow.length
+        ? [...s.mastered, ...masteredNow.filter((id) => !s.mastered.includes(id))]
+        : s.mastered;
       return {
         ...s,
         errors,
+        mastered,
         pets: addBondTo(
           { ...s.pets, repaso: { ...s.pets.repaso, correct: s.pets.repaso.wordIds.length } },
           BOND.REPASO_CORRECT, bondUpRef,
@@ -716,7 +770,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       completeLevel, addToLibrary, useBooster, addBooster, setNoAds, watchAd,
       completeMinigame, buyTheme, setTheme, compensateLegacyTheme, passExam, resetAll,
       claimDaily, addSpins, spendSpin, addPair, switchPair,
-      registerError, registerCorrect, toggleTricky, recordLevelResult, registerFirstTry, markBossSeen,
+      registerError, registerCorrect, toggleTricky, registerWeeklyMatches, recordLevelResult, registerFirstTry, markBossSeen,
       togglePremium, toggleTester, unlockAll, fillBoosters, resetCalendar,
       buyPet, equipPet, addBond, tickPetGifts, claimPetGift, startRepaso, finishRepaso,
     }}>

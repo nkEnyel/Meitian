@@ -32,6 +32,11 @@ function contrastRatio(fg: [number, number, number], bg: [number, number, number
   const l2 = luminance(bg);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
+function parseToken(s: string): [number, number, number] {
+  const rgb = s.trim().split(/\s+/).map(Number);
+  if (rgb.length !== 3 || rgb.some(Number.isNaN)) throw new Error(`token no parseable: ${s}`);
+  return rgb as [number, number, number];
+}
 
 const SKY_MID: [number, number, number] = [164, 184, 243]; // #A4B8F3 ≈ punto medio #7FB8F5→#C9B8F0
 
@@ -100,6 +105,51 @@ test.describe('TC-AC-05 · Cielo Sabio 2.0', () => {
       const flatFg = fg[3] < 1 ? flatten(fg, flatBg) : ([fg[0], fg[1], fg[2]] as [number, number, number]);
       const ratio = contrastRatio(flatFg, flatBg);
       expect(ratio).toBeGreaterThanOrEqual(4.5); // WCAG AA texto normal
+    }
+  });
+
+  test('AA también en pinyin, ficha seleccionada y etiquetas de boosters', async ({ page }) => {
+    await openBoard(page, 'cielo');
+
+    // Los cinco tonos se miden sobre la ficha real, aunque no coincidan todos
+    // en las cuatro palabras del nivel 1.
+    const tones = await page.locator('.match-tile:not(.match-tile-native)').first().evaluate((el) => {
+      const bg = getComputedStyle(el).backgroundColor;
+      return [0, 1, 2, 3, 4].map((tone) => {
+        const probe = document.createElement('span');
+        probe.className = `tone-${tone}`;
+        el.appendChild(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return { tone, color, bg };
+      });
+    });
+    for (const probe of tones) {
+      const bg = flatten(parseRgb(probe.bg), SKY_MID);
+      const fg = flatten(parseRgb(probe.color), bg);
+      expect(contrastRatio(fg, bg), `pinyin tono ${probe.tone}`).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const booster = await page.getByRole('button', { name: 'Pista', exact: true }).locator(':scope > span').nth(1).evaluate((el) => {
+      const card = el.closest('.card-float');
+      if (!card) throw new Error('HUD de boosters no encontrado');
+      return { fg: getComputedStyle(el).color, bg: getComputedStyle(card).backgroundColor };
+    });
+    const boosterBg = flatten(parseRgb(booster.bg), SKY_MID);
+    const boosterFg = flatten(parseRgb(booster.fg), boosterBg);
+    expect(contrastRatio(boosterFg, boosterBg)).toBeGreaterThanOrEqual(4.5);
+
+    await page.locator('.match-tile:not(.match-tile-native)').first().click();
+    const selected = await page.locator('.match-tile-sel .font-display').first().evaluate(
+      (el) => getComputedStyle(el).color,
+    );
+    const tokens = await page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return [cs.getPropertyValue('--candy-gold'), cs.getPropertyValue('--candy-orange')];
+    });
+    const selectedFg = flatten(parseRgb(selected), [255, 255, 255]);
+    for (const token of tokens) {
+      expect(contrastRatio(selectedFg, parseToken(token))).toBeGreaterThanOrEqual(4.5);
     }
   });
 

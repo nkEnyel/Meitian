@@ -7,8 +7,10 @@ import {
   bigint,
   int,
   boolean,
+  mysqlEnum,
   primaryKey,
   index,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 import type { GhostTimelineEntry } from "../contracts/ghost";
 
@@ -18,6 +20,10 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   name: varchar("name", { length: 80 }).notNull(),
+  /** AC-03: año de nacimiento declarado (null = sin declarar → oculto del ranking). */
+  birthYear: int("birth_year"),
+  /** AC-03: ocultarse del ranking global desde Ajustes. */
+  hideFromRanking: boolean("hide_from_ranking").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -137,3 +143,72 @@ export type EventRow = typeof events.$inferSelect;
 export type ElephantLine = typeof elephantLines.$inferSelect;
 export type GhostRunRow = typeof ghostRuns.$inferSelect;
 export type GhostAttemptRow = typeof ghostAttempts.$inferSelect;
+
+/**
+ * AC-03 — Scoreboard global por idioma estudiado (target_lang).
+ *
+ * La fila es una PROYECCIÓN derivada del progreso sincronizado: se recalcula
+ * en servidor (nunca se acepta una puntuación del cliente) y el recálculo es
+ * idempotente — mismo progreso → misma fila, sin duplicar puntos.
+ *
+ * - PK (user_id, target_lang): una puntuación por usuario e idioma.
+ * - achieved_at: cuándo alcanzó la puntuación ACTUAL (desempate: primero en
+ *   llegar gana). Solo se actualiza cuando cambia la puntuación.
+ * - Índice (target_lang, score) para el Top 100.
+ */
+export const leaderboardScores = mysqlTable(
+  "leaderboard_scores",
+  {
+    userId: bigint("user_id", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetLang: varchar("target_lang", { length: 8 }).notNull(),
+    score: int("score").notNull().default(0),
+    maxLevel: int("max_level").notNull().default(0), // máximo completado SIN boosters
+    masteredWords: int("mastered_words").notNull().default(0),
+    stars: int("stars").notNull().default(0), // estrellas de niveles limpios
+    skill: int("skill").notNull().default(0), // nivel_habilidad ×1000 (desempate)
+    avatar: varchar("avatar", { length: 40 }).notNull().default("default"),
+    achievedAt: timestamp("achieved_at").notNull().defaultNow(),
+    computedAt: timestamp("computed_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.targetLang] }),
+    index("idx_lb_lang_score").on(t.targetLang, t.score),
+  ],
+);
+
+export type LeaderboardScoreRow = typeof leaderboardScores.$inferSelect;
+
+/**
+ * SEC-001 — Registro inmutable e idempotente de compras verificadas.
+ *
+ * El servidor concede beneficios (monedas, Premium sin anuncios) SOLO tras
+ * validar el recibo con Google Play / App Store, y solo una vez por
+ * purchaseToken (UNIQUE → idempotencia y protección de doble gasto).
+ * El cliente nunca persiste grants por sí mismo.
+ */
+export const purchases = mysqlTable(
+  "purchases",
+  {
+    id: serial("id").primaryKey(),
+    userId: bigint("user_id", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** productId de la tienda ("coins_500", "premium_noads"...). */
+    productId: varchar("product_id", { length: 64 }).notNull(),
+    /** Token opaco original de la plataforma. UNIQUE → idempotencia. */
+    purchaseToken: varchar("purchase_token", { length: 512 }).notNull(),
+    platform: mysqlEnum("platform", ["android", "ios", "web"]).notNull(),
+    /** Qué se concedió: "coins" o "noads". */
+    grantKind: mysqlEnum("grant_kind", ["coins", "noads"]).notNull(),
+    grantAmount: int("grant_amount").notNull().default(0),
+    verifiedAt: timestamp("verified_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_purchase_token").on(t.purchaseToken),
+    index("idx_purchases_user").on(t.userId),
+  ],
+);
+
+export type PurchaseRow = typeof purchases.$inferSelect;

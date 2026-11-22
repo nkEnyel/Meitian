@@ -44,6 +44,14 @@ interface Room {
   matches: Record<number, number>; // playerId → parejas emparejadas
   charge: Record<number, number>;  // playerId → carga acumulada (0-100+)
   quiz: Record<number, QuizState>; // playerId → progreso del quiz (modo quiz)
+  rematch: Set<number>;            // playerIds que ya pidieron revancha
+}
+
+/** Entrada de la cola de emparejamiento aleatorio (quickmatch). */
+interface QueueEntry {
+  player: DuelPlayer;
+  level: number;
+  mode: DuelMode;
 }
 
 export interface Outbox {
@@ -56,6 +64,7 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private playerRoom = new Map<number, string>();
+  private queue: QueueEntry[] = [];
   private rand: () => number;
 
   constructor(rand: () => number = Math.random) {
@@ -93,9 +102,57 @@ export class RoomManager {
       matches: { [player.id]: 0 },
       charge: { [player.id]: 0 },
       quiz: { [player.id]: { score: 0, answered: 0 } },
+      rematch: new Set(),
     });
     this.playerRoom.set(player.id, code);
     return [{ to: player.id, msg: { t: "created", code } }];
+  }
+
+  /**
+   * Emparejamiento aleatorio (quickmatch): si hay alguien esperando en la
+   * cola con la misma modalidad, se crea la sala al instante y arranca la
+   * partida para ambos; si no, el jugador espera en cola.
+   * La sala usa el nivel del jugador que llevaba más tiempo esperando.
+   */
+  quickmatch(player: DuelPlayer, level: number, mode: DuelMode = "race"): Outbox[] {
+    if (this.playerRoom.has(player.id)) {
+      return [{ to: player.id, msg: { t: "error", code: "already_in_room" } }];
+    }
+    // Idempotente: reenviar quickmatch mientras esperas no duplica la entrada.
+    if (this.queue.some((q) => q.player.id === player.id)) {
+      return [{ to: player.id, msg: { t: "queued" } }];
+    }
+    const idx = this.queue.findIndex((q) => q.mode === mode && q.player.id !== player.id);
+    if (idx === -1) {
+      this.queue.push({ player, level: Math.max(1, Math.floor(level)), mode });
+      return [{ to: player.id, msg: { t: "queued" } }];
+    }
+    const [host] = this.queue.splice(idx, 1);
+    const code = this.makeCode();
+    const players = [host.player, player];
+    this.rooms.set(code, {
+      code,
+      level: host.level,
+      seed: Math.floor(this.rand() * 2 ** 31),
+      mode,
+      state: "playing",
+      players,
+      matches: Object.fromEntries(players.map((p) => [p.id, 0])),
+      charge: Object.fromEntries(players.map((p) => [p.id, 0])),
+      quiz: Object.fromEntries(players.map((p) => [p.id, { score: 0, answered: 0 }])),
+      rematch: new Set(),
+    });
+    for (const p of players) this.playerRoom.set(p.id, code);
+    return players.map((p) => ({
+      to: p.id,
+      msg: {
+        t: "start" as const,
+        seed: this.rooms.get(code)!.seed,
+        level: host.level,
+        rival: { name: this.rivalOf(this.rooms.get(code)!, p.id).name },
+        mode,
+      },
+    }));
   }
 
   /** Une al segundo jugador: la sala arranca con la misma semilla para ambos. */
@@ -139,17 +196,17 @@ export class RoomManager {
     const rival = this.rivalOf(room, playerId);
     if (clean >= DUEL_PAIRS) {
       room.state = "finished";
-      const out: Outbox[] = room.players.map((p) => ({
+      room.rematch.clear();
+      // La sala NO se destruye: queda abierta para la revancha (rematch).
+      return room.players.map((p) => ({
         to: p.id,
         msg: {
-          t: "end",
+          t: "end" as const,
           youWon: p.id === playerId,
           yourPairs: room.matches[p.id],
           rivalPairs: room.matches[this.rivalOf(room, p.id).id],
         },
       }));
-      this.destroy(room);
-      return out;
     }
     return [{ to: rival.id, msg: { t: "rival", pairs: clean } }];
   }
@@ -197,7 +254,9 @@ export class RoomManager {
       return [{ to: rival.id, msg: { t: "quizRival", q: cleanQ, score: me.score } }];
     }
     room.state = "finished";
-    const out: Outbox[] = room.players.map((p) => {
+    room.rematch.clear();
+    // La sala NO se destruye: queda abierta para la revancha (rematch).
+    return room.players.map((p) => {
       const mine = room.quiz[p.id].score;
       const theirs = room.quiz[this.rivalOf(room, p.id).id].score;
       return {
@@ -211,16 +270,53 @@ export class RoomManager {
         },
       };
     });
-    this.destroy(room);
-    return out;
   }
 
-  /** Salida o desconexión: el rival queda notificado y la sala se cierra. */
+  /**
+   * Revancha en la MISMA sala: solo vale con la partida terminada y hace
+   * falta el voto de los dos. Al completarse, la sala se reinicia con una
+   * semilla nueva (mismo nivel y modalidad) y arranca de inmediato — nadie
+   * sale de la sala ni crea otra.
+   */
+  rematch(playerId: number): Outbox[] {
+    const room = this.roomOf(playerId);
+    if (!room) return [{ to: playerId, msg: { t: "error", code: "not_in_room" } }];
+    if (room.state !== "finished") return [{ to: playerId, msg: { t: "error", code: "not_finished" } }];
+    if (room.rematch.has(playerId)) return []; // voto duplicado: ignora
+    room.rematch.add(playerId);
+    if (room.rematch.size < room.players.length) {
+      const rival = this.rivalOf(room, playerId);
+      return [{ to: rival.id, msg: { t: "rematchOffer" } }];
+    }
+    // Los dos quieren revancha: reinicio con semilla nueva.
+    room.rematch.clear();
+    room.seed = Math.floor(this.rand() * 2 ** 31);
+    room.state = "playing";
+    for (const p of room.players) {
+      room.matches[p.id] = 0;
+      room.charge[p.id] = 0;
+      room.quiz[p.id] = { score: 0, answered: 0 };
+    }
+    return room.players.map((p) => ({
+      to: p.id,
+      msg: {
+        t: "start" as const,
+        seed: room.seed,
+        level: room.level,
+        rival: { name: this.rivalOf(room, p.id).name },
+        mode: room.mode,
+      },
+    }));
+  }
+
+  /** Salida o desconexión: sale de la cola, el rival queda notificado y la sala se cierra. */
   leave(playerId: number): Outbox[] {
+    this.queue = this.queue.filter((q) => q.player.id !== playerId);
     const room = this.roomOf(playerId);
     if (!room) return [];
     const out: Outbox[] = [];
-    if (room.state === "playing") {
+    // En juego o en la pantalla final (decidiendo revancha): el rival debe saberlo.
+    if (room.state === "playing" || room.state === "finished") {
       const rival = room.players.find((p) => p.id !== playerId);
       if (rival) out.push({ to: rival.id, msg: { t: "rivalLeft" } });
     }
@@ -238,9 +334,11 @@ export class RoomManager {
     switch (msg.t) {
       case "create": return this.create(player, msg.level, msg.mode);
       case "join": return this.join(player, msg.code);
+      case "quickmatch": return this.quickmatch(player, msg.level, msg.mode);
       case "progress": return this.progress(player.id, msg.pairs);
       case "sabotage": return this.sabotage(player.id, msg.kind);
       case "answer": return this.answer(player.id, msg.q, msg.ok, msg.ms);
+      case "rematch": return this.rematch(player.id);
       case "leave": return this.leave(player.id);
       default: return [{ to: player.id, msg: { t: "error", code: "bad_message" } }];
     }

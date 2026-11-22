@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { trpcVanilla } from '../providers/trpc';
+import { purchaseAndVerify } from '../lib/billing';
 import { Shuffle, Lightbulb, Hammer, Play, Gift, Check, Infinity as InfinityIcon, Palette, Eye, X, PawPrint } from 'lucide-react';
 import Pearl from '../components/Pearl';
 import ThemeIcon from '../components/ThemeIcon';
@@ -15,8 +17,8 @@ import { PetAvatar, usePerkText } from '../components/PetCompanion';
 import { PETS, bondTier, BOND_TIER_KEY } from '../game/pets';
 
 type Pending =
-  | { kind: 'coins'; amount: number; price: string; label: string }
-  | { kind: 'noads'; price: string };
+  | { kind: 'coins'; amount: number; price: string; label: string; productId: string }
+  | { kind: 'noads'; price: string; productId: string };
 
 /** TAREA-02 §IV.4.1: fondo de tarjeta según rareza (común/rara/épica). */
 const RARITY_CARD: Record<string, string> = {
@@ -31,6 +33,7 @@ export default function Shop() {
   const perkText = usePerkText();
   const ads = useAds();
   const [pending, setPending] = useState<Pending | null>(null);
+  const [purchasing, setPurchasing] = useState(false);
   const [toast, setToast] = useState('');
   const [watchingHearts, setWatchingHearts] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<string | null>(null);
@@ -117,12 +120,29 @@ export default function Shop() {
     if (earned) { addHearts(MAX_HEARTS); sfx.heart(); flash(t('shop.toastBought')); }
   };
 
-  const confirmPurchase = () => {
-    if (!pending) return;
-    if (pending.kind === 'coins') { addCoins(pending.amount); flash(t('mg.coinsPlus', { n: pending.amount })); }
-    else { setNoAds(); flash(t('shop.premiumOwned')); }
-    sfx.unlock();
-    setPending(null);
+  // SEC-001: la compra SOLO se concede tras verificación del SERVIDOR.
+  // El cliente ya no ejecuta addCoins/setNoAds por sí mismo: inicia la compra
+  // nativa, envía el purchaseToken a trpc.billing.verifyPurchase y aplica el
+  // beneficio únicamente con granted:true. Sin plugin nativo o sin verificación
+  // del servidor → compra rechazada (la tienda deja de ser una maqueta).
+  const confirmPurchase = async () => {
+    if (!pending || purchasing) return;
+    setPurchasing(true);
+    try {
+      const grant = await purchaseAndVerify(pending.productId, (input) => trpcVanilla.billing.verifyPurchase.mutate(input));
+      if (grant.kind === 'coins') {
+        const amt = grant.amount || (pending.kind === 'coins' ? pending.amount : 0);
+        addCoins(amt); flash(t('mg.coinsPlus', { n: amt }));
+      }
+      else { setNoAds(); flash(t('shop.premiumOwned')); }
+      sfx.unlock();
+      setPending(null);
+    } catch (err) {
+      sfx.wrong();
+      flash(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      setPurchasing(false);
+    }
   };
 
   const COIN_PACKS = [
@@ -159,7 +179,7 @@ export default function Shop() {
               <Check className="w-3.5 h-3.5" /> {t('shop.owned')}
             </span>
           ) : (
-            <button onClick={() => setPending({ kind: 'noads', price: '2,99 €' })}
+            <button onClick={() => setPending({ kind: 'noads', price: '2,99 €', productId: 'premium_noads' })}
               className="btn-candy rounded-xl bg-gradient-to-b from-candy-grape to-slate-600 px-4 py-2.5 text-sm">
               2,99 €
             </button>
@@ -394,7 +414,7 @@ export default function Shop() {
                   {p.amount >= 1000 ? `${p.amount / 1000}k` : p.amount}
                 </div>
                 <p className="flex-1 font-display font-bold text-sm text-candy-choco">{p.label}</p>
-                <button onClick={() => setPending({ kind: 'coins', amount: p.amount, price: p.price, label: p.label })}
+                <button onClick={() => setPending({ kind: 'coins', amount: p.amount, price: p.price, label: p.label, productId: `coins_${p.amount}` })}
                   className="btn-candy rounded-xl bg-gradient-to-b from-candy-gold to-candy-orange px-4 py-2 min-h-[44px] text-sm flex items-center">
                   {p.price}
                 </button>
@@ -407,7 +427,7 @@ export default function Shop() {
       {/* Banner AdMob inferior (oculto con Premium) */}
       <BannerAd />
 
-      {/* Confirmación de compra simulada (en nativo: Google Play / App Store Billing) */}
+      {/* Confirmación de compra: se verifica el recibo en el servidor antes de conceder nada */}
       <Modal open={!!pending} onClose={() => setPending(null)}>
         {pending && (
           <div className="text-center">
@@ -426,9 +446,9 @@ export default function Shop() {
                 className="btn-candy flex-1 rounded-2xl bg-gradient-to-b from-slate-300 to-slate-400 py-3">
                 {t('common.cancel')}
               </button>
-              <button onClick={confirmPurchase}
-                className="btn-candy flex-1 rounded-2xl bg-gradient-to-b from-candy-mint to-candy-mintdark py-3">
-                {t('shop.buyConfirm')}
+              <button onClick={confirmPurchase} disabled={purchasing}
+                className="btn-candy flex-1 rounded-2xl bg-gradient-to-b from-candy-mint to-candy-mintdark py-3 disabled:opacity-50">
+                {purchasing ? '…' : t('shop.buyConfirm')}
               </button>
             </div>
           </div>

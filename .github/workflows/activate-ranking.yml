@@ -1,0 +1,60 @@
+name: Activar ranking AC-03 (manual)
+
+# Activación controlada del scoreboard global, en DOS ejecuciones manuales
+# (Actions → este workflow → Run workflow):
+#
+#   1. paso = backfill  → rellena leaderboard_scores con el progreso ya
+#      sincronizado (idempotente: se puede repetir sin duplicar puntos).
+#      Después: entra a la app, pestaña Ranking, y comprueba que hay
+#      clasificación con datos reales y que los menores no aparecen.
+#   2. paso = activar   → fija VITE_RANKING_ENABLED=1 en el servicio y
+#      redespliega. Solo cuando el backfill se haya verificado.
+#
+# Usa el secreto RAILWAY_TOKEN del repositorio (el mismo que los workflows
+# de despliegue y migración). Nunca pegues el token en el chat ni en código.
+
+on:
+  workflow_dispatch:
+    inputs:
+      paso:
+        description: 'backfill primero; activar solo tras verificar'
+        required: true
+        type: choice
+        options:
+          - backfill
+          - activar
+
+concurrency: railway-production
+
+jobs:
+  backfill:
+    if: inputs.paso == 'backfill'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # 5.2.0 fijada: la 5.3.0 rompió la autenticación con project token en CI
+      - run: npm install -g @railway/cli@5.2.0
+      - name: Backfill de puntuaciones (idempotente, por lotes)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway run --service app -- npm run backfill:leaderboard
+
+  activar:
+    if: inputs.paso == 'activar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g @railway/cli@5.2.0
+      - name: VITE_RANKING_ENABLED=1 y redespliegue del servicio
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          railway variables --service app --set "VITE_RANKING_ENABLED=1"
+          railway up --service app --ci
+      # Si "railway variables" fallara por permisos del token, la alternativa
+      # es fijar la variable en el dashboard de Railway y repetir el deploy.

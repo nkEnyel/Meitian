@@ -13,4 +13,12 @@ export const env = {
   appSecret: required("APP_SECRET"),
   isProduction: process.env.NODE_ENV === "production",
   databaseUrl: required("DATABASE_URL"),
+  /**
+   * AC-03: penalización del ranking tras 30 días de inactividad. El documento
+   * NO especifica el importe → configurable y 0 (desactivada) por defecto.
+   */
+  leaderboardPenaltyPoints: Math.max(
+    0,
+    Math.floor(Number(process.env.LEADERBOARD_PENALTY_POINTS ?? "0") || 0),
+  ),
 };

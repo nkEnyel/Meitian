@@ -1,4 +1,7 @@
 // Audio: TTS multiidioma (puente nativo Android / Web Speech API) + efectos Web Audio
+// Los canales sfx/música y la vibración respetan los ajustes del usuario (settings.ts).
+
+import { getSettings } from './settings';
 
 /** Código de voz BCP-47 por idioma de destino. */
 const VOICE_LANGS: Record<string, string> = {
@@ -74,7 +77,26 @@ function ac(): AudioContext | null {
   return ctx;
 }
 
-function tone(freq: number, t0: number, dur: number, type: OscillatorType = 'sine', gain = 0.16, vibrato = false) {
+/** Vibración háptica (navigator.vibrate): respeta el ajuste y degrada en
+ * silencio donde no hay soporte (iOS Safari) o falta el permiso VIBRATE
+ * en el APK de Android. */
+export function buzz(pattern: number | number[] = 40) {
+  if (!getSettings().vibration) return;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    /* sin soporte: no pasa nada */
+  }
+}
+
+type Channel = 'sfx' | 'music';
+
+function tone(freq: number, t0: number, dur: number, type: OscillatorType = 'sine', gain = 0.16, vibrato = false, channel: Channel = 'sfx') {
+  const s = getSettings();
+  if (channel === 'sfx' && !s.sfx) return;
+  if (channel === 'music' && !s.music) return;
   const c = ac();
   if (!c) return;
   const o = c.createOscillator();
@@ -101,6 +123,7 @@ function tone(freq: number, t0: number, dur: number, type: OscillatorType = 'sin
 
 /** Pop de burbuja (Cielo Sabio 2.0): glissando ascendente corto y redondo. */
 function bubblePop() {
+  if (!getSettings().sfx) return;
   const c = ac();
   if (!c) return;
   const o = c.createOscillator();
@@ -132,13 +155,13 @@ export const sfx = {
     if (activeTheme() === 'cielo') { bubblePop(); return; }
     tone(523, 0, 0.12, 'sine'); tone(659, 0.07, 0.12, 'sine'); tone(784, 0.14, 0.2, 'sine');
   },
-  wrong() { tone(220, 0, 0.18, 'sawtooth', 0.07); tone(185, 0.1, 0.22, 'sawtooth', 0.07); },
+  wrong() { tone(220, 0, 0.18, 'sawtooth', 0.07); tone(185, 0.1, 0.22, 'sawtooth', 0.07); buzz(60); },
   crack() { tone(190, 0, 0.07, 'square', 0.09); tone(140, 0.05, 0.09, 'square', 0.08); },
   hammer() { tone(120, 0, 0.12, 'square', 0.14); tone(90, 0.06, 0.18, 'square', 0.12); },
   shuffle() { tone(440, 0, 0.08, 'triangle', 0.09); tone(520, 0.06, 0.08, 'triangle', 0.09); tone(620, 0.12, 0.1, 'triangle', 0.09); },
   coin() { tone(988, 0, 0.09, 'square', 0.07); tone(1319, 0.08, 0.22, 'square', 0.07); },
   heart() { tone(392, 0, 0.12, 'sine', 0.12); tone(523, 0.1, 0.22, 'sine', 0.12); },
-  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.28, 'triangle', 0.13)); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.28, 'triangle', 0.13)); buzz([30, 40, 30, 40, 90]); },
   lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.14, 0.3, 'sine', 0.1)); },
   unlock() { [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.24, 'triangle', 0.1)); },
 };
@@ -185,7 +208,7 @@ function musicNote(m: ThemeMusic, degree: number, t0: number, dur: number, gain:
   const semis = m.scale[((degree % m.scale.length) + m.scale.length) % m.scale.length]
     + Math.floor(degree / m.scale.length) * 12;
   const freq = m.root * Math.pow(2, semis / 12);
-  tone(freq, t0, dur, wave ?? m.wave, gain, vib ?? m.vibrato ?? false);
+  tone(freq, t0, dur, wave ?? m.wave, gain, vib ?? m.vibrato ?? false, 'music');
 }
 
 function musicStep() {
@@ -203,6 +226,7 @@ export const music = {
   /** Arranca el bucle (idempotente). Llamar tras el primer gesto del usuario. */
   start(theme: string) {
     musicState.theme = theme;
+    if (!getSettings().music) return; // el usuario desactivó la música
     if (musicState.started) return;
     if (!ac()) return; // sin AudioContext (gesto pendiente): se reintenta en el próximo gesto
     musicState.started = true;
@@ -223,3 +247,10 @@ export const music = {
     musicState.started = false;
   },
 };
+
+/** Aplica el ajuste de música en caliente: para el bucle o lo rearranca
+ * con el tema activo. La llama el modal de ajustes al tocar el interruptor. */
+export function syncMusicWithSettings() {
+  if (getSettings().music) music.start(musicState.theme);
+  else music.stop();
+}

@@ -63,6 +63,10 @@ export class DuelSocket {
   fireSabotage(kind: 'freeze' | 'fog' | 'shuffle'): void { this.send({ t: 'sabotage', kind }); }
   /** Quiz: respuesta a la pregunta q (en orden estricto, el servidor valida). */
   sendAnswer(q: number, ok: boolean, ms: number): void { this.send({ t: 'answer', q, ok, ms }); }
+  /** Emparejamiento aleatorio: espera en cola o empareja con quien ya espera. */
+  quickmatch(level: number, mode: 'race' | 'quiz' = 'race'): void { this.send({ t: 'quickmatch', level, mode }); }
+  /** Voto de revancha: con los dos votos la sala reinicia sin salir de ella. */
+  rematch(): void { this.send({ t: 'rematch' }); }
 
   close(): void {
     this.send({ t: 'leave' });
