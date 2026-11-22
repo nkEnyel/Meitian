@@ -19,7 +19,7 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm run build
-      - run: npx cap add android || true
+      - run: npx cap add android
       - run: npx cap sync android
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
@@ -28,3 +28,5 @@ jobs:
         with:
           name: meitian-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
