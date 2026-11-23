@@ -55,3 +55,5 @@ playwright-report/
 # Capacitor: public/ de iOS lo regenera `npx cap sync ios` (es copia del build web)
 ios/App/App/public/
 .tmp
+*.keystore
+keystore.properties
