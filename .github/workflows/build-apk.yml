@@ -19,6 +19,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run build
+      env:
+          VITE_API_URL: https://app-production-f4c54ae2.up.railway.app
       - run: "[ -d android ] || npx cap add android"
       - run: npx cap sync android
       - name: Make gradlew executable
