@@ -20,6 +20,8 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+      env:
+          VITE_API_URL: https://app-production-f4c54ae2.up.railway.app
       - run: npx cap sync android
 
       - name: Decode keystore + keystore.properties
