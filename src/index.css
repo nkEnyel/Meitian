@@ -1434,3 +1434,175 @@ html[data-theme="mares"] .match-tile-sel .text-white\/80 {
     inset 0 -10px 18px rgba(120, 53, 15, 0.4),
     inset 0 4px 8px rgba(120, 53, 15, 0.28);
 }
+
+/* ---------- Combo juice (Candy) ----------
+   Paleta oficial: cielo #8EC9E8, crema #FFF6E5, lavanda #B9A7E6,
+   coral #FF8A7A, blanco cálido. La animación usa --juice-ms (650–850 ms,
+   puff 620 ms). pointer-events: none en todo el overlay. */
+.juice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+  --juice-sky: #8EC9E8;
+  --juice-cream: #FFF6E5;
+  --juice-lavender: #B9A7E6;
+  --juice-coral: #FF8A7A;
+  --juice-warm: #FFFDF8;
+}
+.juice-item {
+  --juice-size: 200px;
+  --juice-ms: 680ms;
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  width: min(var(--juice-size), 78vw);
+  margin-left: calc(min(var(--juice-size), 78vw) / -2);
+  pointer-events: none;
+  animation-name: juice-pop;
+  animation-duration: var(--juice-ms);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.juice-item--unstoppable { --juice-size: 228px; top: 34%; animation-name: juice-pop-big; }
+.juice-item--legend { --juice-size: 256px; top: 30%; animation-name: juice-pop-big; }
+.juice-item--streak { --juice-size: 214px; top: 58%; }
+.juice-item--perfect { --juice-size: 250px; top: 26%; animation-name: juice-pop-hero; }
+.juice-item--break { --juice-size: 132px; top: 46%; }
+.juice-sticker { position: relative; width: 100%; aspect-ratio: 1; pointer-events: none; }
+.juice-base {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.juice-burst-img {
+  position: absolute;
+  left: -18%;
+  top: -18%;
+  width: 136%;
+  height: 136%;
+  object-fit: contain;
+  pointer-events: none;
+  animation: juice-burst var(--juice-ms) linear both;
+}
+.juice-safe {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  line-height: 0.95;
+}
+/* Pastilla azul / naranja: banda central del starburst. */
+.juice-safe--great,
+.juice-safe--unstoppable { left: 16%; right: 16%; top: 40%; height: 22%; }
+/* Disco morado de la medalla. */
+.juice-safe--legend { left: 26%; right: 26%; top: 46%; height: 22%; }
+/* Pastilla baja de la llamarada. */
+.juice-safe--streak { left: 14%; right: 14%; top: 52%; height: 18%; }
+/* Cinta del elefante. */
+.juice-safe--perfect { left: 14%; right: 14%; top: 82.5%; height: 11%; }
+.juice-word {
+  color: var(--juice-cream);
+  font-weight: 800;
+  font-size: clamp(18px, 5vw, 28px);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 0 rgb(var(--candy-choco)),
+    0 -1px 0 rgb(var(--candy-choco)),
+    1px 0 0 rgb(var(--candy-choco)),
+    -1px 0 0 rgb(var(--candy-choco)),
+    0 2px 0 rgb(var(--candy-choco));
+}
+.juice-word--long { font-size: clamp(14px, 3.6vw, 20px); }
+.juice-mult {
+  color: var(--juice-warm);
+  font-weight: 800;
+  font-size: clamp(15px, 4vw, 22px);
+  text-shadow:
+    0 1px 0 rgb(var(--candy-choco)),
+    1px 0 0 rgb(var(--candy-choco)),
+    -1px 0 0 rgb(var(--candy-choco)),
+    0 2px 0 var(--juice-coral);
+}
+.juice-spark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: juice-spark var(--juice-ms) linear both;
+}
+.juice-puff-css {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 30% 58%, var(--juice-cream) 0 18%, transparent 20%),
+    radial-gradient(circle at 70% 56%, var(--juice-lavender) 0 22%, transparent 24%),
+    radial-gradient(circle at 50% 42%, var(--juice-lavender) 0 20%, transparent 22%),
+    radial-gradient(circle at 48% 70%, var(--juice-warm) 0 16%, transparent 18%);
+}
+@keyframes juice-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.45); }
+  14% { opacity: 1; transform: translateY(-8px) scale(1.14); }
+  26% { opacity: 1; transform: translateY(0) scale(0.96); }
+  38% { opacity: 1; transform: translateY(-4px) scale(1.05); }
+  50% { opacity: 1; transform: translateY(0) scale(1); }
+  76% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.92); }
+}
+@keyframes juice-pop-big {
+  0% { opacity: 0; transform: translateY(12px) scale(0.4) rotate(-5deg); }
+  12% { opacity: 1; transform: translateY(-14px) scale(1.22) rotate(3deg); }
+  24% { opacity: 1; transform: translateY(-1px) scale(0.97) rotate(-2deg); }
+  36% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(1deg); }
+  50% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  74% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.9); }
+}
+@keyframes juice-pop-hero {
+  0% { opacity: 0; transform: translateY(16px) scale(0.5); }
+  16% { opacity: 1; transform: translateY(-16px) scale(1.12); }
+  30% { opacity: 1; transform: translateY(0) scale(0.98); }
+  42% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+  54% { opacity: 1; transform: translateY(0) scale(1); }
+  76% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(0.94); }
+}
+@keyframes juice-burst {
+  0% { opacity: 0; transform: scale(0.45); }
+  16% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+@keyframes juice-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  18% { opacity: 1; transform: translate(calc(var(--dx) * 0.35), calc(var(--dy) * 0.35)) scale(1); }
+  70% { opacity: 0.9; transform: translate(var(--dx), var(--dy)) scale(0.7); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}
+@keyframes juice-fade {
+  0% { opacity: 0; transform: none; }
+  12% { opacity: 1; transform: none; }
+  74% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .juice-item,
+  .juice-burst-img {
+    animation-name: juice-fade !important;
+    animation-timing-function: linear !important;
+  }
+  .juice-spark { animation: none; opacity: 0; }
+}

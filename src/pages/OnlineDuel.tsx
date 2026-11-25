@@ -4,6 +4,7 @@ import {
   Snowflake, CloudFog, Shuffle, Share2, LogIn, Users,
 } from 'lucide-react';
 import Elephant from '../components/Elephant';
+import ComboJuiceOverlay, { useComboJuice } from '../components/ComboJuiceOverlay';
 import Pinyin from '../components/Pinyin';
 import AccountModal from '../components/AccountModal';
 import { useGame } from '../lib/store';
@@ -37,6 +38,7 @@ function shuffled<T>(arr: T[]): T[] {
 export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   const { state, completeMinigame, addCoins } = useGame();
   const { lang, t } = useI18n();
+  const juice = useComboJuice();
   const target = state.profile?.targetLang ?? 'zh';
   const isZh = target === 'zh';
   const showPinyin = isZh && state.maxLevel <= 50;
@@ -104,6 +106,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
         setFrozenKeys({}); setFogUntil(0); setSelected(null);
         setRematchSent(false); setRematchOffer(false);
         track('duel_online_start');
+        juice.resetRound();
         setPhase('play');
         sfx.win();
         break;
@@ -224,9 +227,9 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
     setSelected(null);
     if (!first) return;
     if (first.wordId === tile.wordId && first.kind !== tile.kind) {
-      sfx.match();
-      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       const n = myPairsRef.current + 1;
+      juice.registerMatch({ perfect: n >= cfg.pairs });
+      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       myPairsRef.current = n;
       setMyPairs(n);
       const c = Math.min(400, chargeRef.current + 25);
@@ -234,6 +237,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
       sockRef.current?.reportProgress(n);
     } else {
       sfx.wrong();
+      juice.registerMiss();
     }
   };
 
@@ -360,6 +364,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   if (phase === 'end') {
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
+        <ComboJuiceOverlay events={juice.events} t={t} />
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -403,6 +408,7 @@ export default function OnlineDuel({ onExit }: { onExit: () => void }) {
   /* ---------- tablero ---------- */
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col">
+      <ComboJuiceOverlay events={juice.events} t={t} />
       <div className="mx-auto w-full max-w-md px-3 pt-3">
         <div className="card-float flex items-center gap-2 px-3 py-2">
           <button onClick={exit} aria-label={t('common.back')}

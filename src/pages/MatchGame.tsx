@@ -19,6 +19,7 @@ import Pinyin from '../components/Pinyin';
 import Particles from '../components/Particles';
 import Elephant from '../components/Elephant';
 import Modal from '../components/Modal';
+import ComboJuiceOverlay, { useComboJuice } from '../components/ComboJuiceOverlay';
 
 interface Tile {
   key: string;
@@ -55,6 +56,7 @@ type TacticalItem = keyof typeof TACTICAL_PRICE;
 export default function MatchGame({ level, onExit }: { level: number; onExit: (won: boolean) => void }) {
   const { state, completeLevel, addToLibrary, useBooster, spendHeart, addBooster, addCoins, addHearts, spendCoins, registerError, registerCorrect, registerWeeklyMatches, recordLevelResult, registerFirstTry, markBossSeen, addBond } = useGame();
   const { lang, t } = useI18n();
+  const juice = useComboJuice();
   const ads = useAds();
   // Repaso inteligente: errores acumulados + palabras complicadas tienen prioridad en el tablero
   const priorityIds = useMemo(
@@ -338,6 +340,10 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
     if (hammerArmed) {
       const partnerKey = `${tile.wordId}-${tile.kind === 'hanzi' ? 'e' : 'h'}`;
       sfx.hammer();
+      const hanziWillMatch = tilesRef.current.some((t) => t.wordId === tile.wordId && t.kind === 'hanzi' && !t.matched);
+      const willFinish = hanziWillMatch
+        && tilesRef.current.filter((t) => t.matched && t.kind === 'hanzi').length + 1 === cfg.pairs;
+      if (willFinish) juice.showPerfect();
       setBursts((b) => ({ ...b, [key]: (b[key] ?? 0) + 1, [partnerKey]: (b[partnerKey] ?? 0) + 1 }));
       // TC-FIX-001: el martillo también apaga la pista del par destruido
       setHintKeys((ks) => ks.filter((k) => !k.startsWith(`${tile.wordId}-`)));
@@ -379,6 +385,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
         return;
       }
       sfx.wrong();
+      juice.registerMiss();
       registerError(tile.wordId); // te la coló: la palabra señuelo pasa al repaso
       statsRef.current.failedWords.add(tile.wordId);
       setShakeKeys([key]);
@@ -423,6 +430,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
       if (left <= 0 && tile.wordId !== sel.wordId) {
         registerError(tile.wordId);
         registerError(sel.wordId);
+        juice.registerMiss();
         statsRef.current.attempts += 1;
         statsRef.current.failedWords.add(tile.wordId);
         statsRef.current.failedWords.add(sel.wordId);
@@ -434,7 +442,8 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
     }
 
     if (tile.wordId === sel.wordId) {
-      sfx.match();
+      const finishing = tilesRef.current.filter((t) => t.matched && t.kind === 'hanzi').length + 1 === cfg.pairs;
+      juice.registerMatch({ perfect: finishing });
       registerCorrect(tile.wordId); // acierto: redime un fallo pendiente del repaso
       statsRef.current.attempts += 1;
       statsRef.current.hits += 1;
@@ -462,6 +471,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
       });
     } else {
       sfx.wrong();
+      juice.registerMiss();
       // Fallo de pareja: ambas palabras pasan a la Biblioteca de Repaso
       registerError(tile.wordId);
       registerError(sel.wordId);
@@ -872,7 +882,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
             </div>
           )}
 
-          <button onClick={() => { sfx.coin(); if (cfg.boss) markBossSeen(cfg.boss); track('level_start', { level, boss: cfg.boss ?? undefined }); playStartTs.current = Date.now(); setPhase('play'); }}
+          <button onClick={() => { sfx.coin(); juice.resetRound(); if (cfg.boss) markBossSeen(cfg.boss); track('level_start', { level, boss: cfg.boss ?? undefined }); playStartTs.current = Date.now(); setPhase('play'); }}
             className="btn-candy mt-6 w-full rounded-2xl bg-gradient-to-b from-candy-pink to-candy-pinkdark py-3.5 text-lg">
             {t('match.play')}
           </button>
@@ -1022,6 +1032,7 @@ export default function MatchGame({ level, onExit }: { level: number; onExit: (w
           </button>
         </div>
       </Modal>
+      <ComboJuiceOverlay events={juice.events} t={t} />
     </div>
   );
 }

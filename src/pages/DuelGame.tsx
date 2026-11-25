@@ -10,6 +10,7 @@ import {
   SABOTAGE_ON_PLAYER_MS, type Sabotage,
 } from '../game/duel';
 import Elephant from '../components/Elephant';
+import ComboJuiceOverlay, { useComboJuice } from '../components/ComboJuiceOverlay';
 import Pinyin from '../components/Pinyin';
 import ElephantBubble from '../components/ElephantBubble';
 import GhostShareModal from '../components/GhostShareModal';
@@ -46,6 +47,7 @@ function shuffled<T>(arr: T[], rng: () => number = Math.random): T[] {
 export default function DuelGame({ onExit }: { onExit: () => void }) {
   const { state, addCoins, completeMinigame } = useGame();
   const { t, lang } = useI18n();
+  const juice = useComboJuice();
   const cfg = useMemo(() => duelConfig(state.maxLevel), [state.maxLevel]);
   const target = targetCode(state.profile?.targetLang);
   const isZh = target === 'zh';
@@ -136,6 +138,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
     nextMatchAt.current = Date.now() + nextRivalMatchMs(cfg) + 1500; // margen de arranque
     nextSabotageAt.current = Date.now() + cfg.rivalFirstMs;
     track('duel_ai_start');
+    juice.resetRound();
     setTaunt(null);
     sayTaunt('start', true);
     setPhase('play');
@@ -217,9 +220,9 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
     setSelected(null);
     if (!first) return;
     if (first.wordId === tile.wordId && first.kind !== tile.kind) {
-      sfx.match();
-      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       const n = myPairsRef.current + 1;
+      juice.registerMatch({ perfect: n >= cfg.pairs });
+      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       myPairsRef.current = n;
       setMyPairs(n);
       timelineRef.current.push([Date.now() - startedAtRef.current, n]);
@@ -227,6 +230,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
       if (n >= cfg.pairs) finish(true);
     } else {
       sfx.wrong();
+      juice.registerMiss();
     }
   };
 
@@ -305,6 +309,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
   if (phase === 'end') {
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col items-center justify-center px-6">
+        <ComboJuiceOverlay events={juice.events} t={t} />
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -356,6 +361,7 @@ export default function DuelGame({ onExit }: { onExit: () => void }) {
   /* ---------- tablero ---------- */
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-candy-sky flex flex-col">
+      <ComboJuiceOverlay events={juice.events} t={t} />
       <div className="mx-auto w-full max-w-md px-3 pt-3">
         <div className="card-float flex items-center gap-2 px-3 py-2">
           <button onClick={onExit} aria-label={t('common.back')}
