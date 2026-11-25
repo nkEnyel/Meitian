@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seedApp } from '../helpers';
+import { PRIVACY_URL } from '../../src/lib/legal';
 
 /**
  * TEST — Página pública de privacidad (requisito Google Play).
@@ -29,6 +30,6 @@ test.describe('Política de privacidad pública', () => {
     await page.getByRole('button', { name: 'Cuenta' }).click();
     const link = page.getByRole('link', { name: 'Política de privacidad' });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', '/privacidad');
+    await expect(link).toHaveAttribute('href', PRIVACY_URL);
   });
 });

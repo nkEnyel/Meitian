@@ -1,7 +1,7 @@
 /** Reglas del juice de combos.
  *  Cada sticker dura entre 650 y 850 ms (el puff de ruptura, menos).
- *  El arte oficial vive en public/images/fx/ con estos nombres. Los PNG
- *  textless de v1.5.2 son el respaldo si el archivo oficial aún no está. */
+ *  El arte oficial vive en public/images/fx/. Los PNG textless de v1.5.2
+ *  eran copias byte a byte de estos archivos y se eliminaron. */
 
 export type JuiceKind = 'great' | 'unstoppable' | 'legend' | 'perfect' | 'streak' | 'break';
 
@@ -23,17 +23,17 @@ export interface FxAsset {
 }
 
 export const JUICE_ASSETS: Record<JuiceKind, FxAsset> = {
-  great: { src: '/images/fx/combo_genial.png', fallback: '/images/fx/base_combo_x3.png' },
-  unstoppable: { src: '/images/fx/combo_imparable.png', fallback: '/images/fx/base_combo_x5.png' },
-  legend: { src: '/images/fx/combo_leyenda.png', fallback: '/images/fx/base_combo_x10.png' },
-  perfect: { src: '/images/fx/combo_perfecto.png', fallback: '/images/fx/base_sticker_mascota.png' },
-  streak: { src: '/images/fx/combo_enracha.png', fallback: '/images/fx/base_racha_fuego.png' },
+  great: { src: '/images/fx/combo_genial.png' },
+  unstoppable: { src: '/images/fx/combo_imparable.png' },
+  legend: { src: '/images/fx/combo_leyenda.png' },
+  perfect: { src: '/images/fx/combo_perfecto.png' },
+  streak: { src: '/images/fx/combo_enracha.png' },
   break: { src: '/images/fx/combo_break_puff.png' },
 };
 
 /** Partículas opcionales. Las que no existan se omiten; el CSS sigue. */
 export const JUICE_PARTICLES: FxAsset[] = [
-  { src: '/images/fx/fx_perlas.png', fallback: '/images/fx/fx_burst_perlas.png' },
+  { src: '/images/fx/fx_perlas.png' },
   { src: '/images/fx/fx_estrellas.png' },
   { src: '/images/fx/fx_sparkle.png' },
   { src: '/images/fx/fx_petalos.png' },

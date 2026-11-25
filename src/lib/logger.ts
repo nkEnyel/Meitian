@@ -8,9 +8,11 @@
 // project's own server, so "/api/log" needs no host config. When the backend is
 // absent (a pure-frontend build) the POST fails and we silently fall back to
 // console — logging must never break the app.
+import { apiUrl } from "./apiConfig";
+
 type Level = "info" | "warn" | "error";
 
-const ENDPOINT = "/api/log";
+const ENDPOINT = apiUrl("/api/log");
 // Coalesce bursts: errors during a render storm would otherwise fire one POST
 // each. Flush on a microtask so ordering is preserved.
 let queue: Array<{ level: Level; msg: string; ctx?: Record<string, unknown> }> =
@@ -117,7 +119,8 @@ function send(chunk: Array<{ level: Level; msg: string; ctx?: Record<string, unk
     // sendBeacon survives page unload (the common case for a crash); fall back
     // to fetch where it is unavailable.
     const body = JSON.stringify(chunk);
-    if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+    const sameOrigin = !ENDPOINT.startsWith("http");
+    if (sameOrigin && typeof navigator !== "undefined" && navigator.sendBeacon) {
       navigator.sendBeacon(
         ENDPOINT,
         new Blob([body], { type: "application/json" })

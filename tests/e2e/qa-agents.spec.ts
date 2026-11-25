@@ -75,7 +75,7 @@ test.describe('QA-AUTH · reglas del Agente de Login Social', () => {
     // Regla del doc: si falta la config de un proveedor, su botón se oculta;
     // «Continuar como invitado» nunca desaparece (login opcional, 8+ años).
     await page.goto('/');
-    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: /13/ }).first().click();
     await expect(page.getByRole('button', { name: /Continuar con Google|Continue with Google/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Continuar con Facebook|Continue with Facebook/i })).toHaveCount(0);
     // El acceso de invitado nunca se bloquea

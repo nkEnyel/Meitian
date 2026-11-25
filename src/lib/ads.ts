@@ -14,6 +14,7 @@ import {
   BannerAdPosition,
   BannerAdSize,
   InterstitialAdPluginEvents,
+  MaxAdContentRating,
 } from '@capacitor-community/admob';
 import { useGame } from './store';
 import { bindUntil } from './ads-events';
@@ -27,6 +28,7 @@ import {
   type AdScreen,
   type ResolvedAdUnits,
 } from './admob.config';
+import { isChildDirected } from './age';
 
 export {
   INTERSTITIAL_EVERY,
@@ -106,8 +108,9 @@ let activeUnits: ResolvedAdUnits | null = null;
 async function runConsentAndInit(): Promise<'ready' | 'blocked'> {
   const platform = nativePlatform();
   const units = resolveAdUnits({ platform, debuggable: await detectDebuggable() });
+  const child = isChildDirected();
 
-  let info = await AdMob.requestConsentInfo();
+  let info = await AdMob.requestConsentInfo(child ? { tagForUnderAgeOfConsent: true } : {});
   if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
     info = await AdMob.showConsentForm();
   }
@@ -119,7 +122,12 @@ async function runConsentAndInit(): Promise<'ready' | 'blocked'> {
     if (tracking.status === 'notDetermined') await AdMob.requestTrackingAuthorization();
   }
 
-  await AdMob.initialize({ initializeForTesting: units.isTesting });
+  await AdMob.initialize({
+    initializeForTesting: units.isTesting,
+    tagForChildDirectedTreatment: child,
+    tagForUnderAgeOfConsent: child,
+    ...(child ? { maxAdContentRating: MaxAdContentRating.General } : {}),
+  });
   activeUnits = units;
   nativeReady = true;
   return 'ready';

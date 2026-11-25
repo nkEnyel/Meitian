@@ -137,6 +137,16 @@ app.get("/.well-known/assetlinks.json", (c) =>
   ),
 );
 
+// app-ads.txt must be at the site root for AdMob. Registered before the static
+// files so crawlers (Accept: */*) get the line even when the SPA fallback is on.
+const APP_ADS_TXT = "google.com, pub-8321358262163540, DIRECT, f08c47fec0942fa0\n";
+app.get("/app-ads.txt", (c) =>
+  c.text(APP_ADS_TXT, 200, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+  }),
+);
+
 // URLs públicas exigidas por Google Play: política de privacidad (incluye la
 // sección de borrado de cuenta). La SPA renderiza PrivacyPolicy al detectar la
 // ruta, pero el fallback estático solo devuelve index.html cuando el cliente

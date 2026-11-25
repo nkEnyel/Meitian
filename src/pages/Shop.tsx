@@ -10,6 +10,9 @@ import { THEMES, applyTheme, preloadThemeAssets } from '../themes/themes';
 import { sfx } from '../lib/audio';
 import { useAds } from '../lib/ads';
 import { useI18n } from '../i18n';
+import { getAuth } from '../lib/auth';
+import { isChildDirected } from '../lib/age';
+import { loadPlayPrices } from '../lib/billing';
 import Modal from '../components/Modal';
 import BannerAd from '../components/BannerAd';
 import Elephant from '../components/Elephant';
@@ -37,6 +40,9 @@ export default function Shop() {
   const [toast, setToast] = useState('');
   const [watchingHearts, setWatchingHearts] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<string | null>(null);
+  const child = isChildDirected();
+  const [playPrices, setPlayPrices] = useState<Record<string, string> | null>(null);
+  const [pricesReady, setPricesReady] = useState(false);
 
   // FEAT-01: acordeones Temas/Mascotas — una sola abierta a la vez y estado
   // persistido entre sesiones (preferencia de UI del dispositivo, no va al save).
@@ -84,6 +90,17 @@ export default function Shop() {
   // (equipar/probar después no descarga nada: el cambio es instantáneo).
   useEffect(() => { preloadThemeAssets(); }, []);
 
+  useEffect(() => {
+    if (child) { setPlayPrices(null); setPricesReady(true); return; }
+    let live = true;
+    loadPlayPrices().then((prices) => {
+      if (!live) return;
+      setPlayPrices(prices);
+      setPricesReady(true);
+    });
+    return () => { live = false; };
+  }, [child]);
+
   // Vista previa de tema: aplica el data-theme temporalmente y lo
   // restaura al salir de la vista previa o desmontar la Tienda.
   // TC-FIX-002: el cleanup lee el tema SIEMPRE del ref (valor vigente) —
@@ -127,6 +144,11 @@ export default function Shop() {
   // del servidor → compra rechazada (la tienda deja de ser una maqueta).
   const confirmPurchase = async () => {
     if (!pending || purchasing) return;
+    if (child || !getAuth()) {
+      sfx.wrong();
+      flash(child ? t('account.childBlocked') : t('shop.needAccount'));
+      return;
+    }
     setPurchasing(true);
     try {
       const grant = await purchaseAndVerify(pending.productId, (input) => trpcVanilla.billing.verifyPurchase.mutate(input));
@@ -146,10 +168,17 @@ export default function Shop() {
   };
 
   const COIN_PACKS = [
-    { amount: 500, price: '0,99 €', label: t('shop.pack1') },
-    { amount: 1500, price: '1,99 €', label: t('shop.pack2') },
-    { amount: 5000, price: '4,99 €', label: t('shop.pack3') },
+    { amount: 500, label: t('shop.pack1'), productId: 'coins_500' },
+    { amount: 1500, label: t('shop.pack2'), productId: 'coins_1500' },
+    { amount: 5000, label: t('shop.pack3'), productId: 'coins_5000' },
   ];
+
+  const playPrice = (productId: string) => playPrices?.[productId] ?? null;
+  const askPurchase = (pendingNext: Pending) => {
+    if (child) { flash(t('account.childBlocked')); return; }
+    if (!getAuth()) { sfx.wrong(); flash(t('shop.needAccount')); return; }
+    setPending(pendingNext);
+  };
 
   const BOOSTERS = [
     { k: 'fan' as const, icon: Shuffle, name: t('booster.fan'), price: 100, desc: t('shop.fanDesc') },
@@ -178,11 +207,15 @@ export default function Shop() {
             <span className="font-display font-bold text-sm text-candy-mint bg-emerald-50 rounded-full px-3 py-1.5 flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> {t('shop.owned')}
             </span>
-          ) : (
-            <button onClick={() => setPending({ kind: 'noads', price: '2,99 €', productId: 'premium_noads' })}
+          ) : playPrice('premium_noads') ? (
+            <button onClick={() => askPurchase({ kind: 'noads', price: playPrice('premium_noads')!, productId: 'premium_noads' })}
               className="btn-candy rounded-xl bg-gradient-to-b from-candy-grape to-slate-600 px-4 py-2.5 text-sm">
-              2,99 €
+              {playPrice('premium_noads')}
             </button>
+          ) : (
+            <span className="font-display font-bold text-xs text-candy-choco/50 bg-slate-50 rounded-full px-3 py-2 text-center max-w-[9rem]">
+              {pricesReady ? t('shop.unavailable') : '…'}
+            </span>
           )}
         </div>
 
@@ -414,10 +447,16 @@ export default function Shop() {
                   {p.amount >= 1000 ? `${p.amount / 1000}k` : p.amount}
                 </div>
                 <p className="flex-1 font-display font-bold text-sm text-candy-choco">{p.label}</p>
-                <button onClick={() => setPending({ kind: 'coins', amount: p.amount, price: p.price, label: p.label, productId: `coins_${p.amount}` })}
+                {playPrice(p.productId) ? (
+                <button onClick={() => askPurchase({ kind: 'coins', amount: p.amount, price: playPrice(p.productId)!, label: p.label, productId: p.productId })}
                   className="btn-candy rounded-xl bg-gradient-to-b from-candy-gold to-candy-orange px-4 py-2 min-h-[44px] text-sm flex items-center">
-                  {p.price}
+                  {playPrice(p.productId)}
                 </button>
+                ) : (
+                  <span className="font-display font-bold text-xs text-candy-choco/45 px-2">
+                    {pricesReady ? t('shop.unavailable') : '…'}
+                  </span>
+                )}
               </div>
             ))}
           </div>

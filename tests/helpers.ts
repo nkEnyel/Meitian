@@ -91,6 +91,7 @@ export async function seedApp(page: Page, opts: SeedOptions): Promise<void> {
     navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
     window.caches?.keys().then((ks) => ks.forEach((k) => caches.delete(k)));
     localStorage.clear();
+    localStorage.setItem('meitian-age-cohort', '13plus');
     localStorage.setItem(data.sessionKey, JSON.stringify(data.session));
     const withTs = (save: Record<string, unknown>) =>
       JSON.stringify({ ...save, lastHeartTs: Date.now() });

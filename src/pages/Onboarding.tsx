@@ -9,6 +9,7 @@ import { setAuth } from '../lib/auth';
 import { track } from '../lib/analytics';
 import { onlineCapable } from '../lib/apiConfig';
 import { restoreSessionFromCloud } from '../lib/sync';
+import { isChildDirected } from '../lib/age';
 import {
   availableProviders,
   renderGoogleButton,
@@ -48,6 +49,12 @@ export default function Onboarding() {
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
+  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
+  const [authBusy, setAuthBusy] = useState(false);
+  const child = isChildDirected();
+  const registerMut = trpc.auth.register.useMutation();
+  const loginMut = trpc.auth.login.useMutation();
+  const socialMut = trpc.auth.social.useMutation();
   // La UI del onboarding ya se muestra en el idioma del navegador…
   const [nativeLang, setNativeLang] = useState<Lang>(detectLang());
   const [targetLang, setTargetLang] = useState('zh');
@@ -64,14 +71,37 @@ export default function Onboarding() {
     if (code === targetLang) setTargetLang(TARGET_LANGS.find((l) => l.code !== code)!.code);
   };
 
-  const submitLogin = (quick = false) => {
-    if (!quick) {
-      if (!validEmail) { setError(t('ob.errEmail')); return; }
-      if (pass.length < 4) { setError(t('ob.errPass')); return; }
-    }
+  const continueAsGuest = () => {
     setError('');
     sfx.coin();
     setStep(1);
+  };
+
+  /** Correo y contraseña crean o abren una cuenta real. El invitado no llama al API. */
+  const submitAccount = async () => {
+    if (child) return;
+    if (!validEmail) { setError(t('ob.errEmail')); return; }
+    if (pass.length < 6) { setError(t('ob.errPass')); return; }
+    if (!onlineCapable()) { setError(t('account.offline')); return; }
+    setError('');
+    setAuthBusy(true);
+    try {
+      const payload = authMode === 'login'
+        ? await loginMut.mutateAsync({ email, password: pass })
+        : await registerMut.mutateAsync({ email, password: pass, name: email.split('@')[0] || 'Meitian' });
+      track(authMode === 'login' ? 'auth_login' : 'auth_register', { origin: 'onboarding' });
+      setAuth(payload);
+      sfx.win();
+      const restored = await restoreSessionFromCloud();
+      if (!restored) setStep(1);
+    } catch (e) {
+      const code = (e as { data?: { code?: string } })?.data?.code;
+      if (code === 'CONFLICT') setAuthMode('login');
+      setError(t(code === 'CONFLICT' ? 'account.error.exists' : code === 'UNAUTHORIZED' ? 'account.error.credentials' : 'account.error.generic'));
+      sfx.wrong();
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
   /**
@@ -80,7 +110,6 @@ export default function Onboarding() {
    * Los botones solo se muestran si el proveedor está configurado (credenciales
    * de build o puente nativo del APK); nunca se simula un login.
    */
-  const socialMut = trpc.auth.social.useMutation();
   const [socialBusy, setSocialBusy] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const providers = onlineCapable() ? availableProviders() : [];
@@ -151,8 +180,11 @@ export default function Onboarding() {
           </div>
 
           <div className="card-float p-6 space-y-3">
-            {/* Login social REAL: solo si el proveedor está configurado */}
-            {providers.includes('google') && (
+            {child && (
+              <p className="text-sm font-semibold text-candy-choco/70 leading-relaxed">{t('age.childNote')}</p>
+            )}
+            {/* Login social REAL: solo si el proveedor está configurado y hay cuenta permitida */}
+            {!child && providers.includes('google') && (
               hasNativeGoogle() ? (
                 <button type="button" onClick={googleNative} disabled={socialBusy}
                   className="tile-3d w-full rounded-2xl bg-white py-3 min-h-[44px] flex items-center justify-center gap-3 font-display font-bold text-[15px] text-candy-choco cursor-pointer active:scale-95 transition-transform border border-slate-200 disabled:opacity-50">
@@ -162,14 +194,14 @@ export default function Onboarding() {
                 <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
               )
             )}
-            {providers.includes('facebook') && (
+            {!child && providers.includes('facebook') && (
               <button type="button" onClick={facebookSignIn} disabled={socialBusy}
                 className="tile-3d w-full rounded-2xl bg-[#1877F2] py-3 min-h-[44px] flex items-center justify-center gap-3 font-display font-bold text-[15px] text-white cursor-pointer active:scale-95 transition-transform disabled:opacity-50">
                 <FacebookIcon /> {t('ob.facebook')}
               </button>
             )}
 
-            {providers.length > 0 && (
+            {!child && providers.length > 0 && (
               <div className="flex items-center gap-3 py-1" aria-hidden="true">
                 <span className="flex-1 border-t-2 border-dashed border-slate-200" />
                 <span className="text-xs font-bold text-candy-choco/40">{t('ob.orEmail')}</span>
@@ -177,7 +209,8 @@ export default function Onboarding() {
               </div>
             )}
 
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submitLogin(); }}>
+            {!child && (
+            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submitAccount(); }}>
               <label className="block">
                 <span className="text-sm font-bold text-candy-choco/70">{t('ob.email')}</span>
                 <div className="mt-1.5 flex items-center gap-2 rounded-2xl border-2 border-sky-100 bg-sky-50/40 px-4 focus-within:border-candy-pink transition-colors">
@@ -187,6 +220,7 @@ export default function Onboarding() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('ob.emailPh')}
+                    autoComplete="email"
                     className="w-full bg-transparent py-3 text-[15px] font-semibold outline-none placeholder:text-candy-choco/30"
                   />
                 </div>
@@ -200,6 +234,7 @@ export default function Onboarding() {
                     value={pass}
                     onChange={(e) => setPass(e.target.value)}
                     placeholder="••••••••"
+                    autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                     className="w-full bg-transparent py-3 text-[15px] font-semibold outline-none placeholder:text-candy-choco/30"
                   />
                 </div>
@@ -207,15 +242,22 @@ export default function Onboarding() {
 
               {error && <p className="text-sm font-bold text-candy-pink anim-shake">{error}</p>}
 
-              <button type="submit"
-                className="btn-candy w-full rounded-2xl bg-gradient-to-b from-candy-pink to-candy-pinkdark py-3.5 text-lg">
-                {t('ob.start')}
+              <button type="submit" disabled={authBusy}
+                className="btn-candy w-full rounded-2xl bg-gradient-to-b from-candy-pink to-candy-pinkdark py-3.5 text-lg disabled:opacity-60">
+                {authMode === 'login' ? t('account.login') : t('account.register')}
+              </button>
+              <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setError(''); }}
+                className="w-full py-1 font-display font-bold text-sm text-candy-blueberry/80 underline decoration-candy-blueberry/30">
+                {authMode === 'login' ? t('account.register') : t('ob.haveAccount')}
               </button>
             </form>
-            <button type="button" onClick={() => submitLogin(true)}
+            )}
+            {child && error && <p className="text-sm font-bold text-candy-pink anim-shake">{error}</p>}
+            <button type="button" onClick={continueAsGuest}
               className="btn-candy w-full rounded-2xl bg-gradient-to-b from-candy-mint to-candy-mintdark py-3 text-base flex items-center justify-center gap-2">
               <Zap className="w-4 h-4" /> {t('ob.guest')}
             </button>
+            <p className="text-center text-[11px] font-semibold text-candy-choco/45 leading-snug">{t('ob.guestHint')}</p>
           </div>
         </div>
       )}

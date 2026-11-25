@@ -189,7 +189,7 @@ describe('Parte IV — Integración de vidas (regenHearts con perks)', () => {
     const panda = petsWith({ equipped: 'panda2' });
     expect(effectiveMaxHearts(tiger)).toBe(6);
     expect(effectiveMaxHearts(panda)).toBe(5);
-    expect(effectiveRegenMs(panda)).toBe(180_000); // 4 min × 0.75
+    expect(effectiveRegenMs(panda)).toBe(1_350_000); // 30 min × 0.75
     const t0 = Date.now() - 3600_000;
     expect(regenHearts(5, t0, effectiveMaxHearts(tiger)).hearts).toBe(6);
     expect(regenHearts(5, t0, effectiveMaxHearts(panda), effectiveRegenMs(panda)).hearts).toBe(5);

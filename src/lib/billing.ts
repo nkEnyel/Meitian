@@ -1,13 +1,15 @@
 /**
  * SEC-001 — Cliente de billing. REGLA DE ORO:
  * el cliente NUNCA concede monedas ni Premium por sí mismo. Solo:
- *   1) inicia la compra nativa (plugin de In-App Purchases),
+ *   1) inicia la compra nativa (Google Play Billing),
  *   2) envía el purchaseToken al servidor (trpc.billing.verifyPurchase),
- *   3) aplica el beneficio SOLO si el servidor responde granted:true.
+ *   3) aplica el beneficio SOLO si el servidor responde granted.
  *
- * En web/simulado (sin plugin) la compra se rechaza — la tienda deja de ser
- * una maqueta que regala beneficios.
+ * Sin plugin, sin Android o sin productos de Play, no hay compra: la tienda
+ * muestra «no disponible» y no simula un cargo.
  */
+
+import { Capacitor } from '@capacitor/core';
 
 export type BillingProduct = { id: string; kind: "coins" | "noads"; coins?: number };
 
@@ -28,6 +30,34 @@ export function productIdFor(kind: "coins" | "noads", coins?: number): string {
 /** Resultado de una compra verificada por el servidor. */
 export type VerifiedGrant = { kind: "coins" | "noads"; amount: number; duplicated: boolean };
 
+export function playBillingAvailable(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+/**
+ * Precios localizados de Play (priceString). null si no hay tienda configurada:
+ * web, iOS sin productos, o Play no devolvió los SKU.
+ */
+export async function loadPlayPrices(): Promise<Record<string, string> | null> {
+  if (!playBillingAvailable()) return null;
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
+    const support = await NativePurchases.isBillingSupported();
+    if (!support?.isBillingSupported) return null;
+    const { products } = await NativePurchases.getProducts({
+      productIdentifiers: BILLING_PRODUCTS.map((p) => p.id),
+      productType: PURCHASE_TYPE.INAPP,
+    });
+    const prices: Record<string, string> = {};
+    for (const product of products ?? []) {
+      if (product.identifier && product.priceString) prices[product.identifier] = product.priceString;
+    }
+    return Object.keys(prices).length > 0 ? prices : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Ejecuta el flujo completo de compra y devuelve el grant verificado.
  * verifyFn: wrapper del cliente tRPC (ctx.billing.verifyPurchase).
@@ -46,42 +76,23 @@ export async function purchaseAndVerify(
 }
 
 function getPlatform(): "android" | "ios" {
-  const ua = navigator.userAgent.toLowerCase();
-  if (/android/.test(ua)) return "android";
-  return "ios";
+  return Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
 }
 
-/**
- * Compra nativa. Requiere un plugin de In-App Purchases instalado
- * (paso B4 de TRABAJO_RESTANTE.md: `@capacitor-community/in-app-purchases`
- * fue retirado de npm — el humano decide el sustituto, p.ej. RevenueCat).
- *
- * El especificador es una VARIABLE a propósito: el bundler no puede
- * resolverlo y deja el import dinámico intacto, así el build web funciona
- * sin el plugin instalado. En runtime, sin plugin, el import falla y se
- * captura → la compra se rechaza (nunca se concede nada en local).
- * Cuando se instale el plugin definitivo, cambiar PLUGIN_ID por un import
- * estático para que el bundler lo incluya en la app nativa.
- */
-const PLUGIN_ID = "@capacitor-community/in-app-purchases";
-
 async function startNativePurchase(productId: string): Promise<string | null> {
+  if (!playBillingAvailable()) return null;
   try {
-    const mod = await import(/* @vite-ignore */ PLUGIN_ID);
-    const iap = mod.InAppPurchases ?? mod.default;
-    if (!iap?.order) return null;
-    await iap.order({ productId });
-    // El plugin entrega el purchaseToken vía su listener; aquí lo esperamos una vez.
-    return await new Promise<string | null>((resolve) => {
-      const timeout = setTimeout(() => resolve(null), 60_000);
-      const handler = (data: { productId: string; purchaseToken?: string }) => {
-        if (data.productId !== productId) return;
-        clearTimeout(timeout);
-        resolve(data.purchaseToken ?? null);
-      };
-      if (iap.addListener) iap.addListener("purchaseUpdated", handler);
+    const { NativePurchases, PURCHASE_TYPE } = await import('@capgo/native-purchases');
+    // No consumir ni reconocer en el cliente: el servidor lo hace tras verificar
+    // el token con la Play Developer API. isConsumable true lo consumiría antes.
+    const tx = await NativePurchases.purchaseProduct({
+      productIdentifier: productId,
+      productType: PURCHASE_TYPE.INAPP,
+      isConsumable: false,
+      autoAcknowledgePurchases: false,
     });
+    return tx.purchaseToken || tx.transactionId || null;
   } catch {
-    return null; // sin plugin (web/dev): la compra no se simula
+    return null;
   }
 }
