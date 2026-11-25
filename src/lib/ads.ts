@@ -1,31 +1,51 @@
 /**
- * Capa de anuncios MEITIAN — lista para Google AdMob vía Capacitor.
+ * Anuncios MEITIAN — Google AdMob en nativo, simulado en web.
  *
- * Arquitectura:
- *  - En la app NATIVA (Capacitor + @capacitor-community/admob instalado) los
- *    anuncios son reales: banner inferior, intersticial y video recompensado.
- *    Los IDs de abajo son los de PRUEBA oficiales de Google: sustituirlos por
- *    los de tu cuenta AdMob antes de publicar (y quitar isTesting).
- *  - En WEB (desarrollo / PWA) se usa un proveedor simulado que muestra los
- *    modales de anuncio del propio juego. App.tsx registra esos handlers con
- *    registerSimulatedAds().
+ * El consentimiento UMP se pide antes de initialize(). Sin `canRequestAds`
+ * no se pide ningún anuncio. Los IDs viven solo en admob.config.ts.
  *
- * Compilación nativa:
- *   npm install @capacitor/core @capacitor/cli @capacitor-community/admob
- *   npx cap add android && npx cap add ios && npx cap sync
- *   (el import dinámico lleva @vite-ignore: la web compila sin el plugin)
+ * Web / PWA: registerSimulatedAds() (App.tsx) muestra los modales del juego.
  */
+import { useSyncExternalStore } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import {
+  AdMob,
+  AdmobConsentStatus,
+  BannerAdPosition,
+  BannerAdSize,
+  InterstitialAdPluginEvents,
+} from '@capacitor-community/admob';
 import { useGame } from './store';
+import { bindUntil } from './ads-events';
+import {
+  BANNER_BOTTOM_MARGIN,
+  INTERSTITIAL_EVERY,
+  adScreen,
+  bannerVisibleFor,
+  interstitialDue,
+  resolveAdUnits,
+  type AdScreen,
+  type ResolvedAdUnits,
+} from './admob.config';
 
-/** IDs de prueba oficiales de Google AdMob (Android). Añade los de iOS al publicar. */
-export const ADMOB_IDS = {
-  banner: 'ca-app-pub-3940256099942544/6300978111',
-  interstitial: 'ca-app-pub-3940256099942544/1033173712',
-  rewarded: 'ca-app-pub-3940256099942544/5224354917',
+export {
+  INTERSTITIAL_EVERY,
+  BANNER_BOTTOM_MARGIN,
+  adScreen,
+  bannerVisibleFor,
+  interstitialDue,
+  resolveAdUnits,
 };
+export type { AdScreen };
 
-/** Un intersticial cada N niveles superados (frecuencia controlada). */
-export const INTERSTITIAL_EVERY = 3;
+interface AdsBuildPlugin {
+  isDebuggable(): Promise<{ debuggable: boolean }>;
+}
+
+const AdsBuild = registerPlugin<AdsBuildPlugin>('AdsBuild');
+
+/** Fullscreen ads must not outlive a missed dismiss event. */
+const FULLSCREEN_CLOSE_MS = 120_000;
 
 interface SimulatedHandlers {
   rewarded: (label: string) => Promise<boolean>;
@@ -36,111 +56,230 @@ interface SimulatedHandlers {
 let sim: SimulatedHandlers | null = null;
 export function registerSimulatedAds(h: SimulatedHandlers) { sim = h; }
 
-function isNativeApp(): boolean {
-  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-  return !!cap?.isNativePlatform?.();
+interface ConsentSnapshot {
+  privacyOptionsRequired: boolean;
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-async function admob(): Promise<any | null> {
-  if (!isNativeApp()) return null;
+let consentSnapshot: ConsentSnapshot = { privacyOptionsRequired: false };
+const consentListeners = new Set<() => void>();
+
+function publishPrivacy(required: boolean) {
+  if (consentSnapshot.privacyOptionsRequired === required) return;
+  consentSnapshot = { privacyOptionsRequired: required };
+  consentListeners.forEach((fn) => fn());
+}
+
+function subscribeConsent(cb: () => void) {
+  consentListeners.add(cb);
+  return () => consentListeners.delete(cb);
+}
+
+export function useAdsConsent(): ConsentSnapshot {
+  return useSyncExternalStore(subscribeConsent, () => consentSnapshot, () => consentSnapshot);
+}
+
+function isNative(): boolean {
+  return Capacitor.isNativePlatform();
+}
+
+function nativePlatform(): 'android' | 'ios' {
+  return Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
+}
+
+/** Debug APK/IPA, or Vite dev. Unknown native builds stay on test ads. */
+export async function detectDebuggable(): Promise<boolean> {
+  if (!isNative()) return import.meta.env.DEV;
   try {
-    // Especificador en variable: TS/Vite no lo resuelven en el build web;
-    // solo existe en el build nativo tras `npm install @capacitor-community/admob`.
-    const pkg = '@capacitor-community/admob';
-    return await import(/* @vite-ignore */ pkg);
-  } catch {
-    return null;
+    const result = await AdsBuild.isDebuggable();
+    return result.debuggable === true;
+  } catch (error) {
+    console.warn('[ads] debug flag unavailable; requesting test ads', error);
+    return true;
   }
 }
 
-/* ---------------- API pública ---------------- */
+let nativeReady = false;
+let consentBlocked = false;
+let pendingReady: Promise<boolean> | null = null;
+let activeUnits: ResolvedAdUnits | null = null;
 
-/** Video recompensado. Resuelve true solo si el usuario gana la recompensa. */
+async function runConsentAndInit(): Promise<'ready' | 'blocked'> {
+  const platform = nativePlatform();
+  const units = resolveAdUnits({ platform, debuggable: await detectDebuggable() });
+
+  let info = await AdMob.requestConsentInfo();
+  if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
+    info = await AdMob.showConsentForm();
+  }
+  publishPrivacy(info.privacyOptionsRequirementStatus === 'REQUIRED');
+  if (!info.canRequestAds) return 'blocked';
+
+  if (platform === 'ios') {
+    const tracking = await AdMob.trackingAuthorizationStatus();
+    if (tracking.status === 'notDetermined') await AdMob.requestTrackingAuthorization();
+  }
+
+  await AdMob.initialize({ initializeForTesting: units.isTesting });
+  activeUnits = units;
+  nativeReady = true;
+  return 'ready';
+}
+
+/** UMP first, then the Mobile Ads SDK. Safe to call more than once. */
+export function prepareAds(): Promise<boolean> {
+  if (!isNative()) return Promise.resolve(false);
+  if (nativeReady) return Promise.resolve(true);
+  if (consentBlocked) return Promise.resolve(false);
+  if (!pendingReady) {
+    pendingReady = runConsentAndInit()
+      .then((outcome) => {
+        pendingReady = null;
+        if (outcome === 'blocked') consentBlocked = true;
+        return outcome === 'ready';
+      })
+      .catch((error) => {
+        pendingReady = null;
+        console.warn('[ads] consent or init failed', error);
+        return false;
+      });
+  }
+  return pendingReady;
+}
+
+/** Settings entry. Re-reads UMP and initializes if the user now allows ads. */
+export async function openPrivacyOptions(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    await AdMob.showPrivacyOptionsForm();
+    const info = await AdMob.requestConsentInfo();
+    publishPrivacy(info.privacyOptionsRequirementStatus === 'REQUIRED');
+    if (!info.canRequestAds) {
+      consentBlocked = true;
+      await applyBanner(false);
+      return;
+    }
+    consentBlocked = false;
+    if (!nativeReady) await prepareAds();
+    if (nativeReady && wantedBanner) await applyBanner(true);
+  } catch (error) {
+    console.warn('[ads] privacy options form unavailable', error);
+  }
+}
+
+let bannerChain: Promise<void> = Promise.resolve();
+let bannerLoaded = false;
+let bannerOnScreen = false;
+let wantedBanner = false;
+
+async function applyBanner(visible: boolean): Promise<void> {
+  wantedBanner = visible;
+  if (!isNative()) {
+    sim?.banner(visible);
+    return;
+  }
+  if (!visible) {
+    if (!bannerOnScreen) return;
+    try {
+      await AdMob.hideBanner();
+    } catch {
+      /* Banner was already gone. */
+    }
+    bannerOnScreen = false;
+    return;
+  }
+  const ok = await prepareAds();
+  if (!wantedBanner || !ok || !activeUnits) return;
+  try {
+    if (bannerOnScreen) return;
+    if (bannerLoaded) {
+      await AdMob.resumeBanner();
+      bannerOnScreen = true;
+      return;
+    }
+    await AdMob.showBanner({
+      adId: activeUnits.banner,
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      margin: BANNER_BOTTOM_MARGIN,
+      isTesting: activeUnits.isTesting,
+    });
+    bannerLoaded = true;
+    bannerOnScreen = true;
+  } catch (error) {
+    bannerLoaded = false;
+    bannerOnScreen = false;
+    console.warn('[ads] banner failed', error);
+  }
+}
+
+export function syncBanner(input: { noAds: boolean; screen: AdScreen }): Promise<void> {
+  const visible = bannerVisibleFor(input);
+  bannerChain = bannerChain.then(() => applyBanner(visible), () => applyBanner(visible));
+  return bannerChain;
+}
+
 export async function showRewardedAd(label: string): Promise<boolean> {
-  const mod = await admob();
-  if (mod) {
-    const { AdMob, RewardAdPluginEvents } = mod;
-    try {
-      await AdMob.initialize();
-      let earned = false;
-      const h1 = await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; });
-      const dismissed = new Promise<void>((resolve) => {
-        AdMob.addListener(RewardAdPluginEvents.Dismissed, () => resolve())
-          .then((h: { remove: () => void }) => h.remove());
-      });
-      await AdMob.prepareRewardVideoAd({ adId: ADMOB_IDS.rewarded, isTesting: true });
-      await AdMob.showRewardVideoAd();
-      await dismissed;
-      h1.remove();
-      return earned;
-    } catch {
-      return false;
-    }
+  if (!isNative()) return sim?.rewarded(label) ?? false;
+  const ok = await prepareAds();
+  if (!ok || !activeUnits) return false;
+  try {
+    await AdMob.prepareRewardVideoAd({
+      adId: activeUnits.rewarded,
+      isTesting: activeUnits.isTesting,
+    });
+    // Resolves only when the user earns the reward. Early dismiss rejects.
+    await AdMob.showRewardVideoAd();
+    return true;
+  } catch {
+    return false;
   }
-  return sim?.rewarded(label) ?? false;
 }
 
-/** Intersticial de pantalla completa entre niveles. */
 export async function showInterstitialAd(): Promise<void> {
-  const mod = await admob();
-  if (mod) {
-    const { AdMob, AdMobPluginEvents } = mod;
-    try {
-      await AdMob.initialize();
-      const closed = new Promise<void>((resolve) => {
-        AdMob.addListener(AdMobPluginEvents.InterstitialAdDismissed, () => resolve())
-          .then((h: { remove: () => void }) => h.remove());
-      });
-      await AdMob.prepareInterstitial({ adId: ADMOB_IDS.interstitial, isTesting: true });
-      await AdMob.showInterstitial();
-      await closed;
-      return;
-    } catch {
-      return;
-    }
+  if (!isNative()) {
+    await sim?.interstitial();
+    return;
   }
-  await sim?.interstitial();
-}
-
-/** Banner inferior (Lobby y Tienda). En nativo lo pinta AdMob; en web, un placeholder. */
-export async function setBannerVisible(visible: boolean): Promise<void> {
-  const mod = await admob();
-  if (mod) {
-    const { AdMob, BannerAdSize, BannerAdPosition } = mod;
-    try {
-      await AdMob.initialize();
-      if (visible) {
-        await AdMob.showBanner({
-          adId: ADMOB_IDS.banner,
-          adSize: BannerAdSize.ADAPTIVE_BANNER,
-          position: BannerAdPosition.BOTTOM_CENTER,
-          margin: 0,
-          isTesting: true,
-        });
-      } else {
-        await AdMob.hideBanner();
-      }
-      return;
-    } catch {
-      return;
-    }
+  const ok = await prepareAds();
+  if (!ok || !activeUnits) return;
+  const closed = bindUntil((cb) => AdMob.addListener(InterstitialAdPluginEvents.Dismissed, cb));
+  const failed = bindUntil((cb) => AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => cb()));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await AdMob.prepareInterstitial({
+      adId: activeUnits.interstitial,
+      isTesting: activeUnits.isTesting,
+    });
+    await AdMob.showInterstitial();
+    await Promise.race([
+      closed.promise,
+      failed.promise,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, FULLSCREEN_CLOSE_MS);
+      }),
+    ]);
+  } catch {
+    /* A missing interstitial must not block the map. */
+  } finally {
+    if (timer) clearTimeout(timer);
+    closed.cancel();
+    failed.cancel();
   }
-  sim?.banner(visible);
 }
-
-/* ---------------- Hook ---------------- */
 
 export function useAds() {
   const { state } = useGame();
-  const enabled = !state.noAds; // Premium elimina TODA la publicidad
+  const enabled = !state.noAds;
   return {
     enabled,
-    /** true si el usuario ganó la recompensa (video visto completo). */
+    /** true only when the user finishes the rewarded video. */
     rewarded: (label: string) => (enabled ? showRewardedAd(label) : Promise.resolve(false)),
-    /** Muestra intersticial solo si toca por frecuencia (cada INTERSTITIAL_EVERY niveles). */
+    /**
+     * After a won level, every INTERSTITIAL_EVERY wins.
+     * Callers must invoke this only once the level has ended.
+     */
     interstitialIfDue: (levelsWon: number) =>
-      enabled && levelsWon > 0 && levelsWon % INTERSTITIAL_EVERY === 0 ? showInterstitialAd() : Promise.resolve(),
-    banner: (visible: boolean) => { if (enabled) void setBannerVisible(visible); else void setBannerVisible(false); },
+      enabled && interstitialDue(levelsWon) ? showInterstitialAd() : Promise.resolve(),
+    banner: (visible: boolean) => syncBanner({ noAds: !enabled, screen: visible ? 'map' : 'other' }),
   };
 }
