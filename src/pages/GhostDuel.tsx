@@ -11,6 +11,7 @@ import { NATIVE_LANGS, TARGET_LANGS } from '../game/levels';
 import { mulberry32 } from '../lib/online';
 import { trpcVanilla } from '../providers/trpc';
 import Elephant from '../components/Elephant';
+import ComboJuiceOverlay, { useComboJuice } from '../components/ComboJuiceOverlay';
 import Pinyin from '../components/Pinyin';
 import GhostShareModal from '../components/GhostShareModal';
 import type { GhostPublic, GhostTimelineEntry } from '@contracts/ghost';
@@ -45,6 +46,7 @@ const flagOf = (list: readonly { code: string; flag?: string }[], code: string) 
 export default function GhostDuel({ code }: { code: string }) {
   const { state } = useGame();
   const { t } = useI18n();
+  const juice = useComboJuice();
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [run, setRun] = useState<GhostPublic | null>(null);
@@ -149,6 +151,7 @@ export default function GhostDuel({ code }: { code: string }) {
     timelineRef.current = [];
     startedAtRef.current = Date.now();
     track('ghost_start', { code: run.code });
+    juice.resetRound();
     setPhase('play');
     sfx.select();
   };
@@ -165,9 +168,9 @@ export default function GhostDuel({ code }: { code: string }) {
     setSelected(null);
     if (!first) return;
     if (first.wordId === tile.wordId && first.kind !== tile.kind) {
-      sfx.match();
-      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       const n = myPairsRef.current + 1;
+      juice.registerMatch({ perfect: n >= run.creatorPairs || n >= run.pairs });
+      setTiles((ts) => ts.map((x) => (x.key === first.key || x.key === tile.key) ? { ...x, matched: true } : x));
       myPairsRef.current = n;
       setMyPairs(n);
       timelineRef.current.push([Date.now() - startedAtRef.current, n]);
@@ -175,6 +178,7 @@ export default function GhostDuel({ code }: { code: string }) {
       if (n >= run.creatorPairs || n >= run.pairs) finish(true);
     } else {
       sfx.wrong();
+      juice.registerMiss();
     }
   };
 
@@ -276,6 +280,7 @@ export default function GhostDuel({ code }: { code: string }) {
     const elephantKey = won ? `elephant.lose.${Math.random() < 0.5 ? 1 : 2}` : `elephant.win.${Math.random() < 0.5 ? 1 : 2}`;
     return (
       <div className="min-h-dvh bg-candy-sky flex flex-col items-center justify-center px-6">
+        <ComboJuiceOverlay events={juice.events} t={t} />
         <div className="card-float p-8 w-full max-w-md text-center anim-pop">
           <Elephant size={84} className="mx-auto anim-float" />
           <h2 className="mt-3 font-display font-extrabold text-3xl text-candy-choco">
@@ -326,6 +331,7 @@ export default function GhostDuel({ code }: { code: string }) {
   /* ---------- tablero ---------- */
   return (
     <div className="min-h-dvh bg-candy-sky flex flex-col">
+      <ComboJuiceOverlay events={juice.events} t={t} />
       <div className="mx-auto w-full max-w-md px-3 pt-3">
         <div className="card-float flex items-center gap-2 px-3 py-2">
           <span className="font-display font-extrabold text-candy-choco truncate">

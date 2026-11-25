@@ -77,6 +77,11 @@ function ac(): AudioContext | null {
   return ctx;
 }
 
+/** Contexto compartido por los SFX procedurales (combos incluidos). */
+export function getAudioContext(): AudioContext | null {
+  return ac();
+}
+
 /** Vibración háptica (navigator.vibrate): respeta el ajuste y degrada en
  * silencio donde no hay soporte (iOS Safari) o falta el permiso VIBRATE
  * en el APK de Android. */
