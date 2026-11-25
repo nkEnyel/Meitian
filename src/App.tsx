@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Heart, Play, ShoppingBag, TimerReset, X } from 'lucide-react';
 import { GameProvider, useGame, MAX_HEARTS, effectiveMaxHearts } from './lib/store';
 import { sfx, music } from './lib/audio';
-import { registerSimulatedAds, useAds } from './lib/ads';
+import { prepareAds, registerSimulatedAds, syncBanner, useAds } from './lib/ads';
+import { adScreen } from './lib/admob.config';
 import { useI18n, applyDocumentDirection } from './i18n';
 import TopBar from './components/TopBar';
 import BottomNav, { type Tab } from './components/BottomNav';
@@ -135,6 +136,20 @@ function Shell() {
       banner: () => {},
     });
   }, []);
+
+  // Banner nativo: lobby y tienda. Oculto en partida, examen, otras pestañas y Premium.
+  const hasProfile = Boolean(state.profile);
+  useEffect(() => {
+    const inApp = hasProfile && !ghostCodeFromLocation() && !isPrivacyPath();
+    const screen = adScreen({
+      inApp,
+      playing: playingLevel !== null,
+      exam: examHsk !== null,
+      tab,
+    });
+    if (inApp && !state.noAds) void prepareAds();
+    void syncBanner({ noAds: !inApp || state.noAds, screen });
+  }, [hasProfile, state.noAds, playingLevel, examHsk, tab]);
 
   const collectRewarded = () => {
     if (!rewarded) return;

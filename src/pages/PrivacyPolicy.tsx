@@ -13,15 +13,15 @@ import { useI18n } from '../i18n';
 export const CONTACT_EMAIL = 'riomataapp@gmail.com';
 
 const UPDATED: Record<string, string> = {
-  es: 'Última actualización: 18 de noviembre de 2026',
-  en: 'Last updated: November 18, 2026',
-  it: 'Ultimo aggiornamento: 18 novembre 2026',
-  pt: 'Última atualização: 18 de novembro de 2026',
-  fr: 'Dernière mise à jour : 18 novembre 2026',
-  de: 'Zuletzt aktualisiert: 18. November 2026',
-  ru: 'Последнее обновление: 18 ноября 2026 г.',
-  ar: 'آخر تحديث: 18 نوفمبر 2026',
-  zh: '最后更新：2026年11月18日',
+  es: 'Última actualización: 25 de noviembre de 2026',
+  en: 'Last updated: November 25, 2026',
+  it: 'Ultimo aggiornamento: 25 novembre 2026',
+  pt: 'Última atualização: 25 de novembro de 2026',
+  fr: 'Dernière mise à jour : 25 novembre 2026',
+  de: 'Zuletzt aktualisiert: 25. November 2026',
+  ru: 'Последнее обновление: 25 ноября 2026 г.',
+  ar: 'آخر تحديث: 25 نوفمبر 2026',
+  zh: '最后更新：2026年11月25日',
 };
 
 type Section = { h: string; p: string[] };
@@ -43,9 +43,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Datos que NO recopilamos',
         p: [
-          'No mostramos publicidad de terceros ni usamos redes publicitarias ni rastreadores de anuncios.',
           'No accedemos a tu ubicación, contactos, cámara, micrófono ni archivos.',
-          'No vendemos ni compartimos tus datos con terceros con fines comerciales.',
+          'No vendemos tu cuenta ni tu progreso del juego. Google AdMob puede tratar el identificador publicitario y datos técnicos del dispositivo para mostrar anuncios, como explica la sección de publicidad.',
         ],
       },
       {
@@ -97,6 +96,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
         h: '10. Contacto',
         p: ['Para cualquier duda sobre privacidad: ' + CONTACT_EMAIL + '.'],
       },
+      {
+        h: '11. Publicidad (Google AdMob)',
+        p: [
+          'Si no tienes Premium, MEITIAN muestra anuncios de Google AdMob: un banner en el lobby y la tienda, un intersticial ocasional al terminar un nivel y videos recompensados que solo se reproducen si tú los eliges (por ejemplo, para recuperar vidas). Premium elimina todos los anuncios.',
+          'Antes de pedir anuncios, en el Espacio Económico Europeo y donde la ley lo exige, pedimos tu consentimiento con la plataforma de mensajes de Google (UMP). Si hace falta, en Ajustes aparece «Opciones de privacidad de anuncios» para cambiar esa elección.',
+          'AdMob puede tratar el identificador de publicidad, la dirección IP y datos técnicos del dispositivo para entregar y medir anuncios, personalizados si lo autorizas y no personalizados en caso contrario. Ese tratamiento lo hace Google según sus políticas: https://policies.google.com/privacy y https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   en: {
@@ -115,9 +122,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Data we do NOT collect',
         p: [
-          'We show no third-party ads and use no ad networks or advertising trackers.',
           'We do not access your location, contacts, camera, microphone, or files.',
-          'We do not sell or share your data with third parties for commercial purposes.',
+          'We do not sell your account or game progress. Google AdMob may process the advertising identifier and technical device data to show ads, as described in the advertising section.',
         ],
       },
       {
@@ -169,6 +175,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
         h: '10. Contact',
         p: ['For any privacy questions: ' + CONTACT_EMAIL + '.'],
       },
+      {
+        h: '11. Advertising (Google AdMob)',
+        p: [
+          'Without Premium, MEITIAN shows ads through Google AdMob: a banner on the lobby and the shop, an occasional interstitial after you finish a level, and rewarded videos that play only if you choose them (for example, to refill lives). Premium removes all ads.',
+          'Before ads are requested, in the European Economic Area and wherever the law requires it, we ask for your consent with Google’s User Messaging Platform (UMP). When needed, Settings shows “Ad privacy options” so you can change that choice.',
+          'AdMob may process the advertising identifier, IP address, and technical device data to deliver and measure ads — personalized if you allow it, and non-personalized otherwise. Google performs this processing under its own policies: https://policies.google.com/privacy and https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   it: {
@@ -187,9 +201,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Dati che NON raccogliamo',
         p: [
-          'Niente pubblicità di terze parti, reti pubblicitarie o tracker pubblicitari.',
           'Non accediamo a posizione, contatti, fotocamera, microfono o file.',
-          'Non vendiamo né condividiamo i tuoi dati con terzi a fini commerciali.',
+          'Non vendiamo il tuo account né i progressi di gioco. Google AdMob può trattare l’identificativo pubblicitario e i dati tecnici del dispositivo per mostrare annunci, come descritto nella sezione pubblicità.',
         ],
       },
       {
@@ -226,6 +239,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. Modifiche', p: ['In caso di modifiche pubblicheremo la nuova versione su questa pagina con la data di aggiornamento.'] },
       { h: '10. Contatto', p: ['Per qualsiasi dubbio sulla privacy: ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. Pubblicità (Google AdMob)',
+        p: [
+          'Senza Premium, MEITIAN mostra annunci tramite Google AdMob: un banner nella lobby e nel negozio, un interstitial occasionale al termine di un livello e video con premio che partono solo se li scegli tu (per esempio per recuperare le vite). Premium rimuove tutti gli annunci.',
+          'Prima di richiedere annunci, nello Spazio economico europeo e dove la legge lo richiede, chiediamo il consenso con la piattaforma messaggi di Google (UMP). Se serve, in Impostazioni compare «Opzioni privacy annunci» per modificare la scelta.',
+          'AdMob può trattare l’identificativo pubblicitario, l’indirizzo IP e dati tecnici del dispositivo per erogare e misurare gli annunci, personalizzati se lo consenti e non personalizzati in caso contrario. Il trattamento è svolto da Google secondo le sue policy: https://policies.google.com/privacy e https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   pt: {
@@ -244,9 +265,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Dados que NÃO recolhemos',
         p: [
-          'Sem anúncios de terceiros, redes publicitárias ou rastreadores de anúncios.',
           'Não acedemos à sua localização, contactos, câmara, microfone ou ficheiros.',
-          'Não vendemos nem partilhamos os seus dados com terceiros para fins comerciais.',
+          'Não vendemos a sua conta nem o progresso do jogo. O Google AdMob pode tratar o identificador de publicidade e dados técnicos do dispositivo para mostrar anúncios, como explica a secção de publicidade.',
         ],
       },
       {
@@ -283,6 +303,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. Alterações', p: ['Se a política mudar, publicaremos a nova versão nesta página com a respetiva data.'] },
       { h: '10. Contacto', p: ['Para qualquer dúvida sobre privacidade: ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. Publicidade (Google AdMob)',
+        p: [
+          'Sem Premium, o MEITIAN mostra anúncios através do Google AdMob: um banner no lobby e na loja, um intersticial ocasional ao terminar um nível e vídeos recompensados que só são reproduzidos se os escolher (por exemplo, para recuperar vidas). O Premium remove todos os anúncios.',
+          'Antes de pedir anúncios, no Espaço Económico Europeu e onde a lei o exige, pedimos o seu consentimento com a plataforma de mensagens da Google (UMP). Quando for necessário, as Configurações mostram «Opções de privacidade dos anúncios» para alterar essa escolha.',
+          'O AdMob pode tratar o identificador de publicidade, o endereço IP e dados técnicos do dispositivo para apresentar e medir anúncios, personalizados se autorizar e não personalizados caso contrário. Esse tratamento é feito pela Google segundo as suas políticas: https://policies.google.com/privacy e https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   fr: {
@@ -301,9 +329,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Données NON collectées',
         p: [
-          'Aucune publicité tierce, aucune régie publicitaire ni traceur.',
           'Nous n\'accédons ni à votre localisation, ni à vos contacts, caméra, micro ou fichiers.',
-          'Nous ne vendons ni ne partageons vos données à des tiers à des fins commerciales.',
+          'Nous ne vendons ni votre compte ni votre progression. Google AdMob peut traiter l\'identifiant publicitaire et des données techniques de l\'appareil pour afficher des annonces, comme l\'explique la section publicité.',
         ],
       },
       {
@@ -340,6 +367,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. Modifications', p: ['Toute modification sera publiée sur cette page avec sa date de mise à jour.'] },
       { h: '10. Contact', p: ['Pour toute question sur la confidentialité : ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. Publicité (Google AdMob)',
+        p: [
+          'Sans Premium, MEITIAN affiche des annonces via Google AdMob : une bannière dans le lobby et la boutique, un interstitiel occasionnel à la fin d’un niveau, et des vidéos récompensées qui ne se lancent que si vous les choisissez (par exemple pour récupérer des vies). Premium supprime toutes les annonces.',
+          'Avant toute demande d’annonce, dans l’Espace économique européen et là où la loi l’exige, nous demandons votre consentement via la plateforme de messages Google (UMP). Si nécessaire, Paramètres affiche « Options de confidentialité des annonces » pour modifier ce choix.',
+          'AdMob peut traiter l’identifiant publicitaire, l’adresse IP et des données techniques de l’appareil pour diffuser et mesurer les annonces, personnalisées si vous l’autorisez et non personnalisées sinon. Ce traitement est effectué par Google selon ses règles : https://policies.google.com/privacy et https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   de: {
@@ -358,9 +393,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Daten, die wir NICHT erheben',
         p: [
-          'Keine Drittwerbung, Werbenetzwerke oder Werbe-Tracker.',
           'Kein Zugriff auf Standort, Kontakte, Kamera, Mikrofon oder Dateien.',
-          'Wir verkaufen deine Daten nicht und geben sie nicht zu kommerziellen Zwecken weiter.',
+          'Wir verkaufen dein Konto und deinen Spielfortschritt nicht. Google AdMob kann die Werbe-ID und technische Gerätedaten verarbeiten, um Anzeigen zu zeigen, wie im Abschnitt Werbung beschrieben.',
         ],
       },
       {
@@ -397,6 +431,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. Änderungen', p: ['Änderungen veröffentlichen wir auf dieser Seite mit dem Aktualisierungsdatum.'] },
       { h: '10. Kontakt', p: ['Bei Fragen zum Datenschutz: ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. Werbung (Google AdMob)',
+        p: [
+          'Ohne Premium zeigt MEITIAN Werbung über Google AdMob: ein Banner in der Lobby und im Shop, gelegentlich ein Interstitial nach einem abgeschlossenen Level und belohnte Videos, die nur starten, wenn du sie auswählst (zum Beispiel, um Leben aufzufüllen). Premium entfernt alle Anzeigen.',
+          'Bevor Anzeigen angefordert werden, bitten wir im Europäischen Wirtschaftsraum und wo das Gesetz es verlangt mit Googles User Messaging Platform (UMP) um deine Einwilligung. Wenn nötig, zeigt Einstellungen „Datenschutzoptionen für Werbung“, damit du die Wahl ändern kannst.',
+          'AdMob kann die Werbe-ID, die IP-Adresse und technische Gerätedaten verarbeiten, um Anzeigen auszuliefern und zu messen — personalisiert, wenn du zustimmst, sonst nicht personalisiert. Diese Verarbeitung erfolgt durch Google nach seinen Richtlinien: https://policies.google.com/privacy und https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   ru: {
@@ -415,9 +457,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. Данные, которые мы НЕ собираем',
         p: [
-          'Никакой сторонней рекламы, рекламных сетей и трекеров.',
           'Нет доступа к геолокации, контактам, камере, микрофону и файлам.',
-          'Мы не продаём и не передаём ваши данные третьим лицам в коммерческих целях.',
+          'Мы не продаём ваш аккаунт и игровой прогресс. Google AdMob может обрабатывать рекламный идентификатор и технические данные устройства для показа рекламы, как описано в разделе о рекламе.',
         ],
       },
       {
@@ -454,6 +495,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. Изменения', p: ['Об изменениях мы сообщим на этой странице с указанием даты обновления.'] },
       { h: '10. Контакт', p: ['По вопросам конфиденциальности: ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. Реклама (Google AdMob)',
+        p: [
+          'Без Premium MEITIAN показывает рекламу через Google AdMob: баннер в лобби и магазине, иногда межстраничное объявление после уровня и видео с наградой, которые запускаются только если вы сами их выбираете (например, чтобы восстановить жизни). Premium убирает всю рекламу.',
+          'Перед запросом рекламы в Европейской экономической зоне и там, где этого требует закон, мы запрашиваем согласие через платформу сообщений Google (UMP). При необходимости в Настройках появляется пункт «Параметры конфиденциальности рекламы», чтобы изменить выбор.',
+          'AdMob может обрабатывать рекламный идентификатор, IP-адрес и технические данные устройства для показа и измерения рекламы — персонализированной, если вы разрешили, и неперсонализированной в противном случае. Обработку выполняет Google по своим правилам: https://policies.google.com/privacy и https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   ar: {
@@ -472,9 +521,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. بيانات لا نجمعها',
         p: [
-          'لا إعلانات طرف ثالث ولا شبكات إعلانية ولا متعقّبات.',
           'لا نصل إلى موقعك أو جهات اتصالك أو الكاميرا أو الميكروفون أو الملفات.',
-          'لا نبيع بياناتك ولا نشاركها مع أطراف ثالثة لأغراض تجارية.',
+          'لا نبيع حسابك ولا تقدّم اللعبة. قد يعالج Google AdMob معرّف الإعلان وبيانات الجهاز التقنية لعرض الإعلانات، كما هو موضح في قسم الإعلانات.',
         ],
       },
       {
@@ -511,6 +559,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. التغييرات', p: ['عند تغيير السياسة سننشر النسخة الجديدة في هذه الصفحة مع تاريخ التحديث.'] },
       { h: '10. التواصل', p: ['لأي استفسار حول الخصوصية: ' + CONTACT_EMAIL + '.'] },
+      {
+        h: '11. الإعلانات (Google AdMob)',
+        p: [
+          'بدون Premium يعرض MEITIAN إعلانات عبر Google AdMob: بانر في الردهة والمتجر، وإعلان بيني أحيانًا بعد إنهاء مستوى، وفيديوهات بمكافأة لا تُشغَّل إلا إذا اخترتها أنت (مثل استعادة الأرواح). يزيل Premium كل الإعلانات.',
+          'قبل طلب الإعلانات، في المنطقة الاقتصادية الأوروبية وحيث يفرض القانون ذلك، نطلب موافقتك عبر منصة رسائل Google (UMP). عند الحاجة يظهر في الإعدادات «خيارات خصوصية الإعلانات» لتغيير هذا الاختيار.',
+          'قد يعالج AdMob معرّف الإعلان وعنوان IP وبيانات الجهاز التقنية لعرض الإعلانات وقياسها، مخصّصة إذا سمحت وغير مخصّصة خلاف ذلك. تتولى Google هذه المعالجة وفق سياساتها: https://policies.google.com/privacy و https://policies.google.com/technologies/ads.',
+        ],
+      },
     ],
   },
   zh: {
@@ -528,9 +584,8 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       {
         h: '2. 我们不收集的数据',
         p: [
-          '无第三方广告、广告网络或广告追踪器。',
           '不访问您的位置、通讯录、相机、麦克风或文件。',
-          '不出售您的数据，也不出于商业目的与第三方共享。',
+          '我们不出售您的账户或游戏进度。Google AdMob 可能会处理广告标识符和设备技术数据以展示广告，详见广告一节。',
         ],
       },
       {
@@ -563,6 +618,14 @@ const CONTENT: Record<string, { title: string; intro: string; sections: Section[
       },
       { h: '9. 政策变更', p: ['如有变更，我们将在本页面发布新版本并注明更新日期。'] },
       { h: '10. 联系我们', p: ['如有任何隐私问题：' + CONTACT_EMAIL + '。'] },
+      {
+        h: '11. 广告（Google AdMob）',
+        p: [
+          '未开通 Premium 时，MEITIAN 通过 Google AdMob 展示广告：大厅和商店中的横幅、完成关卡后偶尔出现的插页广告，以及仅在您主动选择时播放的激励视频（例如用于恢复生命）。Premium 会移除全部广告。',
+          '在请求广告之前，在欧洲经济区以及法律要求的地区，我们会通过 Google 用户消息平台（UMP）征求您的同意。需要时，设置中会显示「广告隐私选项」，供您更改该选择。',
+          'AdMob 可能会处理广告标识符、IP 地址和设备技术数据，以便投放和衡量广告；若您同意则为个性化广告，否则为非个性化广告。该处理由 Google 根据其政策进行：https://policies.google.com/privacy 与 https://policies.google.com/technologies/ads。',
+        ],
+      },
     ],
   },
 };

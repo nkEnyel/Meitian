@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Music, Trash2, Volume2, Vibrate } from 'lucide-react';
+import { LogOut, Music, Shield, Trash2, Volume2, Vibrate } from 'lucide-react';
 import Modal from './Modal';
 import { useI18n } from '../i18n';
 import { getSettings, onSettingsChange, setSetting, type Settings } from '../lib/settings';
@@ -8,6 +8,7 @@ import { clearAuth, getAuth } from '../lib/auth';
 import { onlineCapable } from '../lib/apiConfig';
 import { trpc } from '../providers/trpc';
 import { track } from '../lib/analytics';
+import { openPrivacyOptions, useAdsConsent } from '../lib/ads';
 
 function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
   return (
@@ -32,6 +33,7 @@ function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; la
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
+  const consent = useAdsConsent();
   const [settings, setSettings] = useState<Settings>(getSettings());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
@@ -92,6 +94,16 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           </li>
         ))}
       </ul>
+
+      {consent.privacyOptionsRequired && (
+        <button
+          type="button"
+          onClick={() => { sfx.select(); void openPrivacyOptions(); }}
+          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sky-100 bg-sky-50 py-3 font-display font-bold text-sm text-candy-choco flex items-center justify-center gap-2"
+        >
+          <Shield className="w-4 h-4" /> {t('settings.adPrivacy')}
+        </button>
+      )}
 
       {capable && auth && (
         <div className="mt-5 border-t border-candy-choco/10 pt-4">
