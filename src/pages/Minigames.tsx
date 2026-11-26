@@ -5,6 +5,7 @@ import { ALL_WORDS, wMeaning, wTarget, wExample, wExampleTarget } from '../data/
 import { minigameLevelsUnlocked, MINIGAMES } from '../game/levels';
 import { speakTarget, sfx } from '../lib/audio';
 import { useI18n, targetCode } from '../i18n';
+import { useTesterCheats } from '../lib/buildFlags';
 import Pinyin from '../components/Pinyin';
 import Elephant from '../components/Elephant';
 import WritingScreen from './WritingScreen';
@@ -20,6 +21,7 @@ type Screen = { view: 'list' } | { view: 'tone'; level: number } | { view: 'sent
 export default function Minigames() {
   const { state } = useGame();
   const { t } = useI18n();
+  const cheats = useTesterCheats();
   const [screen, setScreen] = useState<Screen>({ view: 'list' });
   const [openId, setOpenId] = useState<string | null>(null); // tarjeta de categoría desplegada
   const unlocked = minigameLevelsUnlocked(state.maxLevel - 1);
@@ -176,7 +178,7 @@ export default function Minigames() {
                 <div className="anim-pop">
                   <div className="flex flex-wrap gap-2 mt-4">
                     {Array.from({ length: Math.max(unlocked, 10) }, (_, i) => i + 1).map((n) => {
-                      const open = state.noAds || state.tester || n <= unlocked;
+                      const open = state.noAds || (cheats && state.tester) || n <= unlocked;
                       const st = state.minigameStars[`${mg.id}-${n}`] ?? 0;
                       return (
                         <button

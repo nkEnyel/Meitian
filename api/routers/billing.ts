@@ -47,6 +47,11 @@ export const billingRouter = createRouter({
         if (existing.userId !== ctx.user.id) {
           throw new TRPCError({ code: "FORBIDDEN", message: "token ya utilizado" });
         }
+        if (input.platform === "android") {
+          try { await settlePlayPurchase(existing.productId, input.purchaseToken); } catch (err) {
+            log.warn("play settlement retry failed", { productId: input.productId, error: err instanceof Error ? err.message : String(err) });
+          }
+        }
         return { granted: true as const, kind: existing.grantKind, amount: existing.grantAmount, duplicated: true };
       }
 
@@ -88,6 +93,11 @@ export const billingRouter = createRouter({
         throw err;
       }
       log.info("purchase verified", { userId: ctx.user.id, productId: input.productId, kind: grantKind, amount: grantAmount });
+      if (input.platform === "android") {
+        try { await settlePlayPurchase(input.productId, input.purchaseToken); } catch (err) {
+          log.warn("play settlement failed", { productId: input.productId, error: err instanceof Error ? err.message : String(err) });
+        }
+      }
       return { granted: true as const, kind: grantKind, amount: grantAmount, duplicated: false };
     }),
 });
@@ -97,6 +107,13 @@ export function grantForProduct(productId: string): { grantKind: "coins" | "noad
   const coinsMatch = /^coins_(\d+)$/.exec(productId);
   if (coinsMatch) return { grantKind: "coins", grantAmount: Number(coinsMatch[1]) };
   if (productId === "premium_noads") return { grantKind: "noads", grantAmount: 0 };
+  throw new TRPCError({ code: "BAD_REQUEST", message: `productId desconocido: ${productId}` });
+}
+
+/** Los packs de perlas se consumen; Premium se reconoce y no se puede recomprar. */
+export function settlementFor(productId: string): "consume" | "acknowledge" {
+  if (/^coins_\d+$/.test(productId)) return "consume";
+  if (productId === "premium_noads") return "acknowledge";
   throw new TRPCError({ code: "BAD_REQUEST", message: `productId desconocido: ${productId}` });
 }
 
@@ -112,14 +129,13 @@ async function verifyGooglePlayPurchase(productId: string, purchaseToken: string
   const sa = JSON.parse(saJson);
   const accessToken = await googleAccessToken(sa);
   const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME ?? "com.meitian.app";
-  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/products/${productId}/tokens/${purchaseToken}`;
+  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
   const resp = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
   if (resp.status === 404) throw new TRPCError({ code: "BAD_REQUEST", message: "recibo no encontrado (token/productId inválido)" });
   if (!resp.ok) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `Play API error ${resp.status}` });
-  const body = (await resp.json()) as { purchaseState?: number; consumptionState?: number; orderId?: string };
-  // purchaseState 0 = comprado. orderId presente = compra real, no en prueba.
+  const body = (await resp.json()) as { purchaseState?: number; acknowledgementState?: number; consumptionState?: number; orderId?: string };
+  // purchaseState 0 = comprado. Consumir/reconocer ocurre DESPUÉS de guardar el grant.
   if (body.purchaseState !== 0) throw new TRPCError({ code: "BAD_REQUEST", message: "compra no completada" });
-  if (body.consumptionState === 1) throw new TRPCError({ code: "BAD_REQUEST", message: "token ya consumido" });
   return { productId, orderId: body.orderId as string | undefined };
 }
 
@@ -153,6 +169,26 @@ async function googleAccessToken(sa: { client_email: string; private_key: string
 
 function base64url(s: string | Buffer): string {
   return Buffer.from(s).toString("base64url");
+}
+
+/** Consume coin packs and acknowledge Premium via the Play Developer API. Idempotent. */
+async function settlePlayPurchase(productId: string, purchaseToken: string): Promise<void> {
+  const saJson = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
+  if (!saJson) return;
+  const sa = JSON.parse(saJson) as { client_email: string; private_key: string };
+  const accessToken = await googleAccessToken(sa);
+  const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME ?? "com.meitian.app";
+  const action = settlementFor(productId);
+  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}:${action}`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (resp.ok) return;
+  const text = await resp.text();
+  if (resp.status === 400 && /already|consumed|acknowledged/i.test(text)) return;
+  throw new Error(`Play ${action} ${resp.status}: ${text.slice(0, 180)}`);
 }
 
 /* ---------------------------------------------------------------------------

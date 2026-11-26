@@ -40,7 +40,7 @@ describe('vidas por repaso — reglas de aplicación', () => {
   });
 
   it('la regeneración por tiempo sigue coexistiendo con las vidas por repaso', () => {
-    const past = Date.now() - 3 * 4 * 60 * 1000; // 12 min → 3 vidas (regen de 4 min)
+    const past = Date.now() - 3 * 30 * 60 * 1000; // 90 min → 3 vidas (regen de 30 min)
     const { hearts } = regenHearts(1, past);
     expect(hearts).toBe(4);
   });

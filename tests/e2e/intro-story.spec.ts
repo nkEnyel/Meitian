@@ -11,6 +11,7 @@ test.describe('Historieta de Meitian (intro)', () => {
     await page.goto('/');
 
     // Onboarding: entrar como invitado
+    await page.getByRole('button', { name: /13/ }).first().click();
     await page.getByRole('button', { name: /invitado|guest/i }).click();
     // Idioma nativo: Español → Continuar
     await page.getByRole('button', { name: /Español/ }).click();
@@ -45,6 +46,7 @@ test.describe('Historieta de Meitian (intro)', () => {
 
   test('Saltar desde la primera viñeta lleva directo al mapa', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /13/ }).first().click();
     await page.getByRole('button', { name: /invitado|guest/i }).click();
     await page.getByRole('button', { name: /Español/ }).click();
     await page.getByRole('button', { name: /Continuar|Continue/i }).click();
@@ -57,6 +59,7 @@ test.describe('Historieta de Meitian (intro)', () => {
 
   test('la historieta respeta el idioma nativo elegido (English)', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /13/ }).first().click();
     await page.getByRole('button', { name: /invitado|guest/i }).click();
     await page.getByRole('button', { name: /English/ }).click();
     await page.getByRole('button', { name: /Continue/ }).click();

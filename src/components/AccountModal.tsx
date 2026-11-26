@@ -9,6 +9,8 @@ import { syncNow, restoreSessionFromCloud } from '../lib/sync';
 import { useGame } from '../lib/store';
 import { sfx } from '../lib/audio';
 import { useI18n } from '../i18n';
+import { isChildDirected } from '../lib/age';
+import { DELETE_ACCOUNT_URL, PRIVACY_URL, openPublicUrl } from '../lib/legal';
 import {
   availableProviders,
   renderGoogleButton,
@@ -40,6 +42,7 @@ export default function AccountModal({ open, onClose }: { open: boolean; onClose
   useEffect(() => { if (!open) setConfirmDelete(false); }, [open]);
 
   const capable = onlineCapable();
+  const child = isChildDirected();
   const activePair = state.profile ? `${state.profile.nativeLang}-${state.profile.targetLang}` : undefined;
 
   const loginMut = trpc.auth.login.useMutation();
@@ -168,7 +171,11 @@ export default function AccountModal({ open, onClose }: { open: boolean; onClose
           </p>
         )}
 
-        {capable && !auth && (
+        {capable && !auth && child && (
+          <p className="mt-3 text-sm font-semibold text-candy-choco/70 leading-relaxed">{t('account.childBlocked')}</p>
+        )}
+
+        {capable && !auth && !child && (
           <>
             <p className="mt-1 text-sm font-semibold text-candy-choco/55">{t('account.desc')}</p>
             <div className="mt-4 space-y-2.5 text-start">
@@ -314,11 +321,18 @@ export default function AccountModal({ open, onClose }: { open: boolean; onClose
           </>
         )}
 
-        {/* Política de privacidad: enlace exigido por Google Play (ruta /privacidad) */}
-        <a href="/privacidad" target="_blank" rel="noopener noreferrer"
-          className="mt-4 inline-block font-display font-bold text-xs text-candy-blueberry/70 underline decoration-candy-blueberry/30 underline-offset-2">
-          {t('account.privacy')}
-        </a>
+        <div className="mt-4 flex flex-col items-center gap-2">
+          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
+            onClick={(e) => { e.preventDefault(); openPublicUrl(PRIVACY_URL); }}
+            className="font-display font-bold text-xs text-candy-blueberry/70 underline decoration-candy-blueberry/30 underline-offset-2">
+            {t('account.privacy')}
+          </a>
+          <a href={DELETE_ACCOUNT_URL} target="_blank" rel="noopener noreferrer"
+            onClick={(e) => { e.preventDefault(); openPublicUrl(DELETE_ACCOUNT_URL); }}
+            className="font-display font-bold text-xs text-candy-blueberry/70 underline decoration-candy-blueberry/30 underline-offset-2">
+            {t('account.deleteLink')}
+          </a>
+        </div>
       </div>
     </Modal>
   );

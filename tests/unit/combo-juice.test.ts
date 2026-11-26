@@ -57,11 +57,17 @@ describe('combo juice', () => {
     for (const kind of WORD_KINDS) {
       const asset = JUICE_ASSETS[kind];
       expect(asset.src.startsWith('/images/fx/combo_')).toBe(true);
-      expect(existsSync(`public${asset.src}`)).toBe(true);
-      expect(asset.fallback && existsSync(`public${asset.fallback}`)).toBe(true);
+    expect(existsSync(`public${asset.src}`)).toBe(true);
+      expect(asset.fallback).toBeUndefined();
     }
     expect(JUICE_ASSETS.break.src).toBe('/images/fx/combo_break_puff.png');
     expect(existsSync('public/images/fx/combo_break_puff.png')).toBe(false);
+    for (const dup of [
+      'base_combo_x3.png', 'base_combo_x5.png', 'base_combo_x10.png',
+      'base_racha_fuego.png', 'base_sticker_mascota.png', 'fx_burst_perlas.png',
+    ]) {
+      expect(existsSync(`public/images/fx/${dup}`), dup).toBe(false);
+    }
     const perlas = JUICE_PARTICLES[0];
     expect(perlas.src).toBe('/images/fx/fx_perlas.png');
     expect(existsSync(`public${perlas.src}`)).toBe(true);

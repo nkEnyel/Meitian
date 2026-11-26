@@ -28,6 +28,8 @@ import Library from './pages/Library';
 import GhostDuel from './pages/GhostDuel';
 import Ranking from './pages/Ranking';
 import PrivacyPolicy, { isPrivacyPath } from './pages/PrivacyPolicy';
+import AgeGate from './components/AgeGate';
+import { readAgeCohort, type AgeCohort } from './lib/age';
 import { applyTheme } from './themes/themes';
 import { RANKING_ENABLED } from './lib/features';
 
@@ -43,6 +45,7 @@ function Shell() {
   const { state, addHearts, watchAd } = useGame();
   const { lang, t } = useI18n();
   const ads = useAds();
+  const [ageCohort, setAgeCohort] = useState<AgeCohort | null>(() => readAgeCohort());
 
   // Tema visual: <html data-theme="..."> sigue al estado (ver src/themes).
   // La copia en localStorage alimenta el arranque sin flash (index.html)
@@ -140,7 +143,7 @@ function Shell() {
   // Banner nativo: lobby y tienda. Oculto en partida, examen, otras pestañas y Premium.
   const hasProfile = Boolean(state.profile);
   useEffect(() => {
-    const inApp = hasProfile && !ghostCodeFromLocation() && !isPrivacyPath();
+    const inApp = hasProfile && Boolean(ageCohort) && !ghostCodeFromLocation() && !isPrivacyPath();
     const screen = adScreen({
       inApp,
       playing: playingLevel !== null,
@@ -149,7 +152,7 @@ function Shell() {
     });
     if (inApp && !state.noAds) void prepareAds();
     void syncBanner({ noAds: !inApp || state.noAds, screen });
-  }, [hasProfile, state.noAds, playingLevel, examHsk, tab]);
+  }, [hasProfile, ageCohort, state.noAds, playingLevel, examHsk, tab]);
 
   const collectRewarded = () => {
     if (!rewarded) return;
@@ -196,6 +199,9 @@ function Shell() {
 
   // Política de privacidad pública (/privacidad): URL exigida por Google Play
   if (isPrivacyPath()) return <PrivacyPolicy />;
+
+  // Edad antes de anuncios y de crear una cuenta. La respuesta queda en el dispositivo.
+  if (!ageCohort) return <AgeGate onChoose={setAgeCohort} />;
 
   if (!state.profile) return <Onboarding />;
 

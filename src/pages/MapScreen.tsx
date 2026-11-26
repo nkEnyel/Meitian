@@ -9,6 +9,7 @@ import Elephant from '../components/Elephant';
 import DailyCalendar from '../components/DailyCalendar';
 import WheelModal from '../components/WheelModal';
 import TesterModal from '../components/TesterModal';
+import { useTesterCheats } from '../lib/buildFlags';
 import RankingModal from '../components/RankingModal';
 
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1']; // etiqueta de nivel para idiomas distintos del chino
@@ -20,6 +21,7 @@ export default function MapScreen({ onPlay, onExam, onNavigate }: {
   onNavigate: (tab: 'shop' | 'minigames') => void;
 }) {
   const { state, toggleTester } = useGame();
+  const cheats = useTesterCheats();
   const { t } = useI18n();
   const currentRef = useRef<HTMLButtonElement>(null);
   const [calOpen, setCalOpen] = useState(false);
@@ -31,7 +33,7 @@ export default function MapScreen({ onPlay, onExam, onNavigate }: {
   const tapTimer = useRef<number | null>(null);
 
   const elephantTap = () => {
-    if (testerOpen) return;
+    if (!cheats || testerOpen) return;
     const next = taps + 1;
     if (tapTimer.current) window.clearTimeout(tapTimer.current);
     if (next >= 7) {
@@ -76,7 +78,7 @@ export default function MapScreen({ onPlay, onExam, onNavigate }: {
             className="relative mx-auto block cursor-pointer active:scale-90 transition-transform"
           >
             <Elephant size={84} className="mx-auto anim-float" />
-            {taps >= 3 && (
+            {cheats && taps >= 3 && (
               <span className="absolute -top-1 -right-3 font-display font-extrabold text-[10px] bg-candy-choco text-white rounded-full px-2 py-0.5 anim-pop">
                 🛠 {taps}/7
               </span>

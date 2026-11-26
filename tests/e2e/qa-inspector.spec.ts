@@ -110,7 +110,8 @@ test.describe('QA-INSPECTOR · inventario de pantallas', () => {
 
   test('onboarding renderiza limpio (primera ejecución)', async ({ page }) => {
     await page.goto('/');
-    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: /13/ }).first().click();
+    await page.waitForTimeout(300);
     await checkScreen(page, 'Onboarding', '00-onboarding');
   });
 

@@ -3,6 +3,7 @@ import { markDirty, onProgressApplied } from './sync';
 import { walletOverlay, setWalletCoins } from './wallet';
 import { track } from './analytics';
 import { auditLog } from './auditLog';
+import { testerCheatsEnabled, testerGrantsPowers } from './buildFlags';
 import { THEME_BY_ID, THEME_DEFAULT, isLegacyTheme } from '../themes/themes';
 import { LEGACY_THEME_BY_ID } from '../themes/_archived/legacyThemes';
 import {
@@ -75,7 +76,7 @@ const LEGACY_KEY = 'linguamatch-save-v1';        // partidas anteriores a la mar
 /** Progreso aislado por combinación lingüística: cada par tiene su propio localStorage. */
 const pairKey = (native: string, target: string) => `meitian-save-${native}-${target}`;
 export const MAX_HEARTS = 5;
-export const HEART_REGEN_MS = 4 * 60 * 1000; // 1 vida cada 4 minutos
+export const HEART_REGEN_MS = 30 * 60 * 1000; // 1 vida cada 30 minutos
 
 const DEFAULT_STATE: GameState = {
   profile: null,
@@ -376,10 +377,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }), []);
 
   const spendHeart = useCallback(() => {
-    if (stateRef.current.noAds || stateRef.current.tester) return true; // Premium o Tester: vidas infinitas
+    if (stateRef.current.noAds || testerGrantsPowers(stateRef.current.tester)) return true; // Premium o Tester (solo debug): vidas infinitas
     if (stateRef.current.hearts <= 0) return false;
     setState((s) => {
-      if (s.noAds || s.tester || s.hearts <= 0) return s;
+      if (s.noAds || testerGrantsPowers(s.tester) || s.hearts <= 0) return s;
       const max = effectiveMaxHearts(s.pets);
       return { ...s, hearts: s.hearts - 1, lastHeartTs: s.hearts >= max ? Date.now() : s.lastHeartTs };
     });
@@ -606,7 +607,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const { errors, mastered: done } = applyCorrect(s.errors, wordId);
       // AC-03: la palabra dominada alimenta el ranking (una sola vez).
       const masteredList = done && !s.mastered.includes(wordId) ? [...s.mastered, wordId] : s.mastered;
-      if (done && !s.noAds && !s.tester && s.hearts < effectiveMaxHearts(s.pets)) {
+      if (done && !s.noAds && !testerGrantsPowers(s.tester) && s.hearts < effectiveMaxHearts(s.pets)) {
         return { ...s, errors, mastered: masteredList, hearts: s.hearts + 1, lastHeartTs: Date.now() };
       }
       return { ...s, errors, mastered: masteredList };
@@ -643,8 +644,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, noAds: !s.noAds, hearts: MAX_HEARTS, lastHeartTs: Date.now() })), []);
 
   /** Cheat code: vidas infinitas + minijuegos desbloqueados sin tocar Premium/anuncios. */
-  const toggleTester = useCallback(() =>
-    setState((s) => ({ ...s, tester: !s.tester, hearts: MAX_HEARTS, lastHeartTs: Date.now() })), []);
+  const toggleTester = useCallback(() => {
+    if (!testerCheatsEnabled()) return;
+    setState((s) => ({ ...s, tester: !s.tester, hearts: MAX_HEARTS, lastHeartTs: Date.now() }));
+  }, []);
 
   /** Desbloquea la campaña completa (1000 niveles, HSK 5, exámenes aprobados). */
   const unlockAll = useCallback(() =>
